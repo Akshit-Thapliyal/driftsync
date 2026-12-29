@@ -38,7 +38,9 @@ The witness records what each person had on screen, separately from the app's `p
 
 A test that always passes might be checking nothing. Each broken method makes a classic mistake, and a test fails if the simulator does not notice.
 
-| Broken method | Failed schedules, seeds 1 to 1,000 or 10,000 |
+These were measured during Stage 4. `stage-5.md` has newer numbers, all from the same version of the code.
+
+| Broken method | Failed schedules |
 |---|---|
 | Newest clock wins | 963 of 1,000, before server crashes were made more frequent |
 | Keep duplicates | 509 of 1,000, before server crashes were made more frequent |

@@ -9,7 +9,7 @@ export type SyncMethod = {
   name: string;
   explanation: string;
   /** How a device turns operations into what a person sees. */
-  view: (operations: Operation[], form: FormVersion) => InspectionRecord[];
+  view: (operations: Operation[], forms: FormVersion[]) => InspectionRecord[];
   /** How the server handles a sync. `beforeRestart` is work that a server restart would wipe out. */
   receive: (
     log: LogStorage,
@@ -34,7 +34,7 @@ export const brokenMethods = {
     ...driftSync,
     name: 'Newest clock wins',
     explanation: 'Keeps whichever answer has the latest time and forgets the other.',
-    view: (operations, form) => buildRecords(keepNewestPerField(operations), form),
+    view: (operations, forms) => buildRecords(keepNewestPerField(operations), forms),
   },
 
   'confirm-before-saving': {
@@ -63,9 +63,24 @@ export const brokenMethods = {
     receive: (log, request, now) =>
       receiveSync({ ...log, findOperation: () => null }, request, now, maxOperations),
   },
+
+  'drop-what-does-not-fit': {
+    ...driftSync,
+    name: 'Drop what does not fit',
+    explanation: 'Ignores old answers that cannot be translated to the new form.',
+    view: (operations, forms) => buildRecords(operations, forms).map(dropUnplaced),
+  },
 } satisfies Record<string, SyncMethod>;
 
 export const methods: Record<string, SyncMethod> = { driftsync: driftSync, ...brokenMethods };
+
+function dropUnplaced(record: InspectionRecord): InspectionRecord {
+  const answers = record.answers.map((answer) => ({
+    ...answer,
+    current: answer.current.filter((effect) => effect.placement === 'placed'),
+  }));
+  return { ...record, answers, archived: [] };
+}
 
 function keepNewestPerField(operations: Operation[]): Operation[] {
   const newest = new Map<string, Operation>();

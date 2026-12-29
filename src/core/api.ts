@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { formVersionSchema } from './form';
+import { formChangeSchema, formVersionSchema } from './form';
 import { maxOperationsPerSync, operationSchema } from './operation';
 
 /** The messages that travel between a device and the server. */
@@ -49,6 +49,15 @@ export const syncResponseSchema = z.object({
   hasMore: z.boolean(),
 });
 export type SyncResponse = z.infer<typeof syncResponseSchema>;
+
+export const publishFormRequestSchema = z.strictObject({
+  /** The version the changes were made to. Publishing fails if someone else got there first. */
+  baseVersion: z.number().int().positive(),
+  changes: z.array(formChangeSchema).min(1).max(50),
+});
+export type PublishFormRequest = z.infer<typeof publishFormRequestSchema>;
+
+export const publishFormResponseSchema = z.object({ form: formVersionSchema });
 
 export const errorResponseSchema = z.object({
   error: z.object({ code: z.string(), message: z.string(), requestId: z.string() }),

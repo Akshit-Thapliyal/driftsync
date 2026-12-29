@@ -3,9 +3,11 @@ import {
   createProjectResponseSchema,
   errorResponseSchema,
   projectSummarySchema,
+  publishFormResponseSchema,
   syncResponseSchema,
   type CreatedProject,
   type ProjectSummary,
+  type PublishFormRequest,
   type SyncRequest,
   type SyncResponse,
 } from '../core/api';
@@ -42,6 +44,13 @@ export function syncWithServer(
   request: SyncRequest,
 ): Promise<SyncResponse> {
   return send(`/api/projects/${projectId}/sync`, syncResponseSchema, { token, body: request });
+}
+
+export function publishForm(projectId: string, token: string, request: PublishFormRequest) {
+  return send(`/api/projects/${projectId}/forms`, publishFormResponseSchema, {
+    token,
+    body: request,
+  });
 }
 
 async function send<Schema extends z.ZodType>(

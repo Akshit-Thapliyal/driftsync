@@ -12,7 +12,7 @@ export function ReviewScreen() {
   if (waiting.length === 0) {
     return (
       <Message title="Nothing to review" link={{ to: base, label: 'See inspections' }}>
-        When two people answer the same question differently, both answers wait here for you.
+        Answers wait here when two people disagree, or when an old answer does not fit the new form.
       </Message>
     );
   }

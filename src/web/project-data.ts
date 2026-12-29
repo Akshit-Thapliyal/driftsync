@@ -56,7 +56,7 @@ export function useProjectSession(membership: Membership): {
   const view = useMemo(() => {
     const form = contents?.forms.at(-1);
     return contents && form
-      ? { contents, form, records: buildRecords(contents.operations, form) }
+      ? { contents, form, records: buildRecords(contents.operations, contents.forms) }
       : null;
   }, [contents]);
 

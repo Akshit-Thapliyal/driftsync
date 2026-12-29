@@ -11,8 +11,8 @@ This file replaces the original `plan-offline-sync.md`. Each stage may start in 
 | 1. One record, end to end | Done | 30 Dec 2026 | `6d163fe` |
 | 2. Works with no signal | Done | 30 Dec 2026 | `a1c3e68` |
 | 3. Two people, one answer | Done | 30 Dec 2026 | `8df2274` |
-| 4. Try to break it | In progress | | |
-| 5. The form changes | Not started | | |
+| 4. Try to break it | Done | 30 Dec 2026 | `e68dd27` |
+| 5. The form changes | In progress | | |
 | Checkpoint review of sync and security | Not started | | |
 | 6. The showpiece | Not started | | |
 | 7. Polish and proof | Not started | | |
@@ -42,6 +42,11 @@ Added at the end of each stage: changes from the plan, unfinished items and know
 **Stage 4**
 - 10,000 schedules pass in about 9 seconds on the owner's PC. No real sync bug has been found by the simulator yet.
 - The server's sync logic moved to `src/core/server-log.ts` so the simulator runs the real code.
+
+**Stage 5**
+- Unpublished form changes are kept in `localStorage`, so a refresh or a lost race does not lose them.
+- Every text answer now uses a box that grows, because questions added later have no special names like *Notes*.
+- Not planned, so not built: reordering questions, or changing whether an existing question is needed.
 
 ## Definition of done
 
@@ -155,11 +160,11 @@ Before approving the next stage, try the **Explain it** questions without notes.
 
 **Tasks**
 
-- [ ] Build the form editor with the five changes, preview and publishing for head office only (F1.2, F5.1 to F5.4).
-- [ ] Write translation as one small function per change.
-- [ ] Deliver forms during sync and handle records open at the time (F5.5).
-- [ ] Add answers needing review, archived answers and incomplete records (F6.2, F6.3, F2.6).
-- [ ] Add form changes and the fourth broken method to the simulator.
+- [x] Build the form editor with the five changes, preview and publishing for head office only (F1.2, F5.1 to F5.4).
+- [x] Write translation as one small function per change.
+- [x] Deliver forms during sync and handle records open at the time (F5.5).
+- [x] Add answers needing review, archived answers and incomplete records (F6.2, F6.3, F2.6).
+- [x] Add form changes and the fourth broken method to the simulator.
 
 **Tests:** every hard case in SPEC 4.4; edits crossing several versions; two people publishing at once; a field link trying to publish.
 

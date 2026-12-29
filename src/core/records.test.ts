@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { formV1, operation } from '../simulator/fixtures';
 import type { Field } from './form';
-import { buildRecords, describeAnswer } from './records';
+import { describeAnswer } from './answers';
+import { buildRecords } from './records';
 
 const field = (id: string) => formV1.fields.find((candidate) => candidate.id === id) as Field;
 
@@ -22,7 +23,7 @@ describe('building records', () => {
           savedAt: '2026-12-02T09:00:00.000Z',
         }),
       ],
-      formV1,
+      [formV1],
     );
     expect(records.map((record) => record.title)).toEqual(['Untitled inspection', 'Harbour Mill']);
     expect(records[1]?.missing.map(({ id }) => id)).toEqual(['inspected-on']);

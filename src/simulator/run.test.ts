@@ -28,6 +28,7 @@ describe('the simulator', () => {
       'came-online',
       'clock-changed',
       'crashed',
+      'form-published',
       'lost',
       'replied',
       'restarted',
@@ -49,6 +50,7 @@ describe('catching sync methods that are broken on purpose', () => {
     ['newest-clock-wins', 'no-silent-loss'],
     ['confirm-before-saving', 'server-durability'],
     ['keep-duplicates', 'repeat-safety'],
+    ['drop-what-does-not-fit', 'no-silent-loss'],
   ])('catches "%s" with the %s rule', async (name, rule) => {
     const results = await runSeeds(150, brokenMethods[name]);
     const caught = results.flatMap((result) => result.failures.map((failure) => failure.rule));

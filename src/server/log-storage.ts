@@ -1,4 +1,4 @@
-import type { FormVersion } from '../core/form';
+import { formVersionSchema, type FormVersion } from '../core/form';
 import { operationSchema, type Operation } from '../core/operation';
 import type { LogStorage } from '../core/server-log';
 
@@ -45,7 +45,7 @@ export function createLogStorage(sql: SqlStorage): LogStorage {
           version,
         )
         .toArray()
-        .map((row) => JSON.parse(row.body) as FormVersion);
+        .map((row) => formVersionSchema.parse(JSON.parse(row.body)));
     },
 
     addForm(form: FormVersion): void {

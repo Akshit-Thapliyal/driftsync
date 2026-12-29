@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { describeAnswer } from '../../core/records';
+import { describeAnswer } from '../../core/answers';
 import { explainRefusal, useProject } from '../project-data';
 
 /** Things a person should know but does not have to act on straight away. */

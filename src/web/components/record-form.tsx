@@ -25,7 +25,7 @@ export function RecordForm(props: Props) {
   const [saveProblem, setSaveProblem] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const unsettled = answers.filter((answer) => answer.status === 'conflict');
+  const unsettled = answers.filter(({ status }) => status === 'conflict' || status === 'review');
 
   function startOf(fieldId: string) {
     return answers.find((answer) => answer.field.id === fieldId);
@@ -70,7 +70,7 @@ export function RecordForm(props: Props) {
   return (
     <form className="record-form" onSubmit={(event) => void save(event)} noValidate>
       {form.fields
-        .filter((field) => startOf(field.id)?.status !== 'conflict')
+        .filter((field) => !unsettled.some((answer) => answer.field.id === field.id))
         .map((field) => (
           <FieldInput
             key={field.id}
@@ -82,8 +82,8 @@ export function RecordForm(props: Props) {
         ))}
       {unsettled.length > 0 && (
         <p className="soft">
-          Not shown here: {unsettled.map(({ field }) => field.label).join(', ')}. Two people
-          answered differently, so that has to be settled first.
+          Not shown here: {unsettled.map(({ field }) => field.label).join(', ')}. Head office has to
+          settle this first.
         </p>
       )}
       <div className="actions">

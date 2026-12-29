@@ -1,3 +1,4 @@
+import type { FormVersion } from '../core/form';
 import type { Operation } from '../core/operation';
 
 /**
@@ -25,4 +26,27 @@ export function createWitness() {
       }
     },
   };
+}
+
+/**
+ * Which questions a question has become between two form versions: itself, or both halves of a split.
+ * Written separately from the app's translation, so the two can be compared.
+ */
+export function questionsAfter(
+  fieldId: string,
+  fromVersion: number,
+  toVersion: number,
+  forms: FormVersion[],
+): string[] {
+  let questions = [fieldId];
+  for (const form of forms) {
+    if (form.version <= fromVersion || form.version > toVersion) continue;
+    for (const change of form.changes) {
+      if (change.kind !== 'split') continue;
+      questions = questions.flatMap((question) =>
+        question === change.fieldId ? change.into.map(({ id }) => id) : [question],
+      );
+    }
+  }
+  return questions;
 }

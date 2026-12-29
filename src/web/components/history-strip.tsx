@@ -1,4 +1,5 @@
-import { describeAnswer, type FieldAnswer } from '../../core/records';
+import type { FieldAnswer } from '../../core/records';
+import { showEffect } from './answer-row';
 
 const shownAtFirst = 5;
 
@@ -13,10 +14,14 @@ export function HistoryStrip({ answer, waiting }: { answer: FieldAnswer; waiting
       {hidden > 0 && <li className="replaced">{hidden} earlier</li>}
       {history.slice(hidden).map((edit) => {
         const isCurrent = current.includes(edit);
-        const state = !isCurrent ? 'replaced' : status === 'conflict' ? 'conflict' : 'current';
+        const state = !isCurrent
+          ? 'replaced'
+          : status === 'conflict' || status === 'review'
+            ? 'conflict'
+            : 'current';
         return (
           <li key={edit.opId} className={waiting.has(edit.opId) ? `${state} local` : state}>
-            <span className="answer">{describeAnswer(edit.value, field)}</span>
+            <span className="answer">{showEffect(edit, field)}</span>
             {!isCurrent && <span className="visually-hidden">(replaced)</span>}
             <span className="mono">
               v{edit.formVersion} {edit.author}

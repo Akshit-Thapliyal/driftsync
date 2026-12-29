@@ -1,4 +1,5 @@
-import type { SyncRequest, SyncResponse, SyncResult } from './api';
+import type { PublishFormRequest, SyncRequest, SyncResponse, SyncResult } from './api';
+import { changeForm } from './change-form';
 import type { FormVersion } from './form';
 import { checkAgainstForm, operationSchema, type Operation } from './operation';
 
@@ -13,6 +14,7 @@ export type LogStorage = {
 };
 
 const operationsPerReply = 500;
+const maxFormVersions = 200;
 
 /** Saves what a device sent, then collects everything it has not seen yet. */
 export function receiveSync(
@@ -57,6 +59,33 @@ export function receiveSync(
     storage.addOperation(operation, now);
     return { opId, outcome: 'accepted' };
   }
+}
+
+export type PublishResult =
+  { form: FormVersion } | { problem: 'form_out_of_date' | 'invalid_change'; message: string };
+
+/** Adds the next form version. Published versions are never changed. */
+export function publishForm(
+  storage: LogStorage,
+  { baseVersion, changes }: PublishFormRequest,
+  now: string,
+): PublishResult {
+  const forms = storage.formsAfter(0);
+  const latest = forms.at(-1)?.version ?? 0;
+  if (baseVersion !== latest) {
+    const message = `Someone published version ${latest} while you were working on this.`;
+    return { problem: 'form_out_of_date', message };
+  }
+  if (forms.length >= maxFormVersions) {
+    return { problem: 'invalid_change', message: 'This form has reached its version limit.' };
+  }
+
+  const result = changeForm(forms, changes);
+  if ('problem' in result) return { problem: 'invalid_change', message: result.problem };
+
+  const form = { version: latest + 1, fields: result.fields, changes, publishedAt: now };
+  storage.addForm(form);
+  return { form };
 }
 
 /** Both sides came through the same schema, so their keys are in the same order. */

@@ -9,7 +9,7 @@ import type { SyncMethod } from './methods';
 import type { Random } from './random';
 import type { Timetable } from './timetable';
 import type { TraceEvent } from './trace';
-import type { Witness } from './witness';
+import { questionsAfter, type Witness } from './witness';
 
 const hour = 3_600_000;
 const names = ['Asha', 'Ravi', 'Meera', 'Dev'];
@@ -90,7 +90,9 @@ export function createSimulatedDevice(tools: {
     if (!form) return;
 
     const recordId = random.pick(recordIds);
-    const record = method.view(contents.operations, form).find((one) => one.recordId === recordId);
+    const record = method
+      .view(contents.operations, contents.forms)
+      .find((one) => one.recordId === recordId);
     const conflicts = record?.needsPerson ?? [];
     const fields =
       conflicts.length > 0 && random.chance(0.5)
@@ -103,7 +105,13 @@ export function createSimulatedDevice(tools: {
         field.id,
         new Set(
           contents.operations
-            .filter((one) => one.recordId === recordId && one.fieldId === field.id)
+            .filter(
+              (one) =>
+                one.recordId === recordId &&
+                questionsAfter(one.fieldId, one.formVersion, form.version, contents.forms).includes(
+                  field.id,
+                ),
+            )
             .map((one) => one.opId),
         ),
       ]),

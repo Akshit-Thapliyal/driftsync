@@ -1,4 +1,6 @@
 import type { SyncRequest, SyncResponse } from '../core/api';
+import { publishForm } from '../core/server-log';
+import { describeChange, inventChange } from './form-changes';
 import { createMemoryLog } from './memory-log';
 import { formV1 } from './fixtures';
 import type { SyncMethod } from './methods';
@@ -34,8 +36,26 @@ export function createServer(tools: {
     });
   }
 
+  /** Head office publishes a change, sometimes based on a version that is already out of date. */
+  function publish(): void {
+    if (!running) return;
+    const forms = log.formsAfter(0);
+    const change = inventChange(forms, random);
+    const latest = forms.length;
+    const baseVersion = random.chance(0.1) ? Math.max(1, latest - 1) : latest;
+    const result = publishForm(
+      log,
+      { baseVersion, changes: [change] },
+      new Date(time.now()).toISOString(),
+    );
+    if ('problem' in result) return;
+    const text = `Form v${result.form.version}: ${describeChange(change)}`;
+    trace({ place: 'server', kind: 'form-published', text });
+  }
+
   return {
     log,
+    publish,
     restart,
 
     /** Returns null when the server is down. Otherwise the whole request is saved, or none of it. */

@@ -1,7 +1,13 @@
 import { DurableObject } from 'cloudflare:workers';
-import type { ProjectSummary, Role, SyncRequest, SyncResponse } from '../core/api';
+import type {
+  ProjectSummary,
+  PublishFormRequest,
+  Role,
+  SyncRequest,
+  SyncResponse,
+} from '../core/api';
 import { firstFormFields } from '../core/form';
-import { receiveSync } from '../core/server-log';
+import { publishForm, receiveSync, type PublishResult } from '../core/server-log';
 import type { CounterObject } from './counter-object';
 import { createLogStorage } from './log-storage';
 
@@ -45,7 +51,7 @@ export class ProjectObject extends DurableObject<Env> {
         fieldTokenHash,
         now,
       );
-      this.log.addForm({ version: 1, fields: firstFormFields, publishedAt: now });
+      this.log.addForm({ version: 1, fields: firstFormFields, changes: [], publishedAt: now });
     });
   }
 
@@ -65,6 +71,18 @@ export class ProjectObject extends DurableObject<Env> {
     if (!this.checkAccess(tokenHash)) return null;
     return this.ctx.storage.transactionSync(() =>
       receiveSync(this.log, request, new Date().toISOString(), maxOperations),
+    );
+  }
+
+  publish(
+    tokenHash: string,
+    request: PublishFormRequest,
+  ): PublishResult | 'no-access' | 'not-allowed' {
+    const access = this.checkAccess(tokenHash);
+    if (!access) return 'no-access';
+    if (access.role !== 'head-office') return 'not-allowed';
+    return this.ctx.storage.transactionSync(() =>
+      publishForm(this.log, request, new Date().toISOString()),
     );
   }
 

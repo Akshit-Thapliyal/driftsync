@@ -1,42 +1,57 @@
 import { z } from 'zod';
 
+export const maxFields = 30;
 export const fieldTypes = ['text', 'number', 'date', 'choice'] as const;
-export type FieldType = (typeof fieldTypes)[number];
-
-export type Choice = { id: string; label: string };
-
-export type Field = {
-  /** Permanent. A rename changes the label and never this. */
-  id: string;
-  label: string;
-  type: FieldType;
-  required: boolean;
-  /** Only used when the type is "choice". */
-  choices: Choice[];
-};
-
-export type FormVersion = {
-  version: number;
-  fields: Field[];
-  publishedAt: string;
-};
 
 const idSchema = z.string().regex(/^[a-z0-9-]{1,40}$/);
 const labelSchema = z.string().trim().min(1).max(80);
 
+const choicesSchema = z.array(z.object({ id: idSchema, label: labelSchema })).max(20);
+export type Choice = z.infer<typeof choicesSchema>[number];
+
 export const fieldSchema = z.object({
+  /** Permanent and never reused. A rename changes the label and never this. */
   id: idSchema,
   label: labelSchema,
   type: z.enum(fieldTypes),
   required: z.boolean(),
-  choices: z.array(z.object({ id: idSchema, label: labelSchema })).max(20),
+  /** Only used when the type is "choice". */
+  choices: choicesSchema,
 });
+export type Field = z.infer<typeof fieldSchema>;
+export type FieldType = Field['type'];
+
+/** The five things head office can do to a form. Each one also says how old answers translate. */
+export const formChangeSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('rename'), fieldId: idSchema, label: labelSchema }),
+  z.object({ kind: z.literal('add'), field: fieldSchema }),
+  z.object({ kind: z.literal('remove'), fieldId: idSchema }),
+  z.object({
+    kind: z.literal('split'),
+    fieldId: idSchema,
+    into: z.tuple([
+      z.object({ id: idSchema, label: labelSchema }),
+      z.object({ id: idSchema, label: labelSchema }),
+    ]),
+  }),
+  z.object({
+    kind: z.literal('replace-choices'),
+    fieldId: idSchema,
+    choices: choicesSchema.min(1),
+    /** Says what each retired choice becomes. null means "ask a person". */
+    retired: z.record(idSchema, idSchema.nullable()),
+  }),
+]);
+export type FormChange = z.infer<typeof formChangeSchema>;
 
 export const formVersionSchema = z.object({
   version: z.number().int().positive(),
   fields: z.array(fieldSchema).min(1),
+  /** What turned the previous version into this one. Empty for version 1. */
+  changes: z.array(formChangeSchema).default([]),
   publishedAt: z.string(),
 });
+export type FormVersion = z.infer<typeof formVersionSchema>;
 
 /** The form every new project starts with. */
 export const firstFormFields: Field[] = [

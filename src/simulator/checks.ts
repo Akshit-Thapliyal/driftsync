@@ -1,10 +1,11 @@
 import type { DeviceContents } from '../core/device-store';
 import type { Operation } from '../core/operation';
+import type { FormVersion } from '../core/form';
 import type { InspectionRecord } from '../core/records';
 import type { LogStorage } from '../core/server-log';
 import type { SyncMethod } from './methods';
 import type { Random } from './random';
-import type { Witness } from './witness';
+import { questionsAfter, type Witness } from './witness';
 
 export const ruleNames = {
   'local-durability': 'An answer shown as saved survives a crash',
@@ -29,9 +30,8 @@ export type FinalState = {
 /** Checks one finished run against the six rules. An empty list means it passed. */
 export function checkRules(state: FinalState): Failure[] {
   const [first] = state.devices;
-  const form = first?.forms.at(-1);
-  if (!first || !form) throw new Error('A finished run must have a device with a form.');
-  const view = (operations: Operation[]) => state.method.view(operations, form);
+  if (!first?.forms.length) throw new Error('A finished run must have a device with a form.');
+  const view = (operations: Operation[]) => state.method.view(operations, first.forms);
   const shown = view(first.operations);
 
   return [
@@ -40,12 +40,17 @@ export function checkRules(state: FinalState): Failure[] {
     ...checkConvergence(state, view),
     ...checkRepeatSafety(state),
     ...checkOrder(state, first.operations, view),
-    ...checkNoSilentLoss(state, shown),
+    ...checkNoSilentLoss(state, shown, first.forms),
   ];
 }
 
 function checkLocalDurability({ witness, devices }: FinalState): Failure[] {
-  return [...witness.shownAsSaved].flatMap((opId) => {
+  // Simulated people only give valid answers, so the server must never refuse one.
+  const refused = devices
+    .flatMap((contents) => contents.refused)
+    .map(({ operation }) => fail('local-durability', 'A valid answer was refused', operation.opId));
+
+  const lost = [...witness.shownAsSaved].flatMap((opId) => {
     const saved = witness.written.get(opId);
     const contents = saved && devices[saved.device];
     const kept = contents?.operations.some((operation) => operation.opId === opId);
@@ -53,6 +58,7 @@ function checkLocalDurability({ witness, devices }: FinalState): Failure[] {
       ? []
       : [fail('local-durability', 'A saved answer is no longer on its device', opId)];
   });
+  return [...refused, ...lost];
 }
 
 function checkServerDurability({ witness, log }: FinalState): Failure[] {
@@ -103,24 +109,46 @@ function checkOrder(
 }
 
 /**
- * Every edit must still be on screen, or have been replaced by someone who had it on screen.
- * "Had it on screen" comes from the witness, not from the `parents` the app recorded.
+ * For every question an edit belongs to in the newest form, the edit must still be on screen,
+ * or have been replaced by someone who had it on screen.
+ * After a split both halves are checked, so losing only a last name still counts as a loss.
  */
-function checkNoSilentLoss({ witness }: FinalState, records: InspectionRecord[]): Failure[] {
+function checkNoSilentLoss(
+  { witness }: FinalState,
+  records: InspectionRecord[],
+  forms: FormVersion[],
+): Failure[] {
   const onScreen = new Set<string>();
-  for (const answer of records.flatMap((record) => record.answers)) {
-    for (const edit of answer.current) onScreen.add(edit.opId);
+  for (const { recordId, answers, archived } of records) {
+    for (const { field, current } of [...answers, ...archived]) {
+      for (const { opId } of current) onScreen.add(`${recordId}/${field.id}/${opId}`);
+    }
   }
 
+  const newest = forms.at(-1)?.version ?? 1;
+  const placesOf = ({ fieldId, formVersion }: Operation) =>
+    questionsAfter(fieldId, formVersion, newest, forms);
+
   const replacedKnowingly = new Set<string>();
-  for (const { seen } of witness.written.values()) {
-    for (const opId of seen) replacedKnowingly.add(opId);
+  for (const { operation, seen } of witness.written.values()) {
+    for (const fieldId of placesOf(operation)) {
+      for (const opId of seen) replacedKnowingly.add(`${operation.recordId}/${fieldId}/${opId}`);
+    }
   }
 
   return [...witness.written.values()].flatMap(({ operation }) => {
-    if (onScreen.has(operation.opId) || replacedKnowingly.has(operation.opId)) return [];
-    const detail = `"${operation.value ?? 'cleared'}" by ${operation.author} disappeared`;
-    return [fail('no-silent-loss', detail, operation.opId)];
+    const { author, opId, recordId, value } = operation;
+    const lostFrom = placesOf(operation).filter((fieldId) => {
+      const key = `${recordId}/${fieldId}/${opId}`;
+      return !onScreen.has(key) && !replacedKnowingly.has(key);
+    });
+    return lostFrom.map((fieldId) =>
+      fail(
+        'no-silent-loss',
+        `"${value ?? 'cleared'}" by ${author} disappeared from ${fieldId}`,
+        opId,
+      ),
+    );
   });
 }
 

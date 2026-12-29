@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router';
-import { AnswerRow } from '../components/answer-row';
+import { AnswerRow, ArchivedRow } from '../components/answer-row';
 import { Message } from '../components/message';
 import { Status } from '../components/status';
 import { useProject } from '../project-data';
@@ -31,6 +31,17 @@ export function RecordScreen() {
           <AnswerRow key={answer.field.id} recordId={recordId} answer={answer} />
         ))}
       </dl>
+      {record.archived.length > 0 && (
+        <section className="archived" aria-labelledby="archived-title">
+          <h2 id="archived-title">Archived answers</h2>
+          <p className="soft">These questions are no longer in the form.</p>
+          <dl className="answers">
+            {record.archived.map((answer) => (
+              <ArchivedRow key={answer.field.id} answer={answer} />
+            ))}
+          </dl>
+        </section>
+      )}
     </article>
   );
 }

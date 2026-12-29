@@ -6,6 +6,7 @@ import type { Operation } from '../core/operation';
 export const formV1: FormVersion = {
   version: 1,
   fields: firstFormFields,
+  changes: [],
   publishedAt: '2026-12-01T00:00:00.000Z',
 };
 

@@ -138,6 +138,51 @@ describe('sync', () => {
   });
 });
 
+describe('publishing a form', () => {
+  const path = () => `/${project.projectId}/forms`;
+  const rename = { kind: 'rename', fieldId: 'site', label: 'Building' };
+
+  it('adds a version that reaches devices, and accepts edits from both versions', async () => {
+    const body = { baseVersion: 1, changes: [rename, { kind: 'remove', fieldId: 'notes' }] };
+    const response = await call(path(), { token: project.headOfficeToken, body });
+    expect(response.status).toBe(201);
+
+    const old = { ...operation(1), fieldId: 'notes' };
+    const { forms, results } = await sync({
+      operations: [
+        old,
+        { ...operation(2), formVersion: 2 },
+        { ...old, opId: 'device-aaaa:3', formVersion: 2 },
+      ],
+      knownFormVersion: 1,
+    });
+    expect(forms).toMatchObject([{ version: 2, changes: body.changes }]);
+    expect(forms[0]?.fields[0]?.label).toBe('Building');
+    expect(results.map(({ outcome }) => outcome)).toEqual(['accepted', 'accepted', 'rejected']);
+  });
+
+  it('refuses a field link', async () => {
+    const body = { baseVersion: 1, changes: [rename] };
+    const response = await call(path(), { token: project.fieldToken, body });
+    expect(response.status).toBe(403);
+    expect((await sync({})).forms).toHaveLength(1);
+  });
+
+  it('lets only one of two simultaneous publishers win', async () => {
+    const body = { baseVersion: 1, changes: [rename] };
+    const token = project.headOfficeToken;
+    const both = await Promise.all([call(path(), { token, body }), call(path(), { token, body })]);
+    expect(both.map(({ status }) => status).sort()).toEqual([201, 409]);
+  });
+
+  it('explains a change that cannot work', async () => {
+    const body = { baseVersion: 1, changes: [{ kind: 'remove', fieldId: 'gone' }] };
+    const response = await call(path(), { token: project.headOfficeToken, body });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { code: 'invalid_change' } });
+  });
+});
+
 it('reports health and rejects unknown routes', async () => {
   const health = await exports.default.fetch('https://test/api/health');
   expect(await health.json()).toEqual({ status: 'ok', commit: 'local' });

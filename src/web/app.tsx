@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router';
 import { Message } from './components/message';
 import { EditRecordScreen } from './screens/edit-record';
+import { FormEditorScreen } from './screens/form-editor';
 import { HomeScreen } from './screens/home';
 import { NewRecordScreen } from './screens/new-record';
 import { ProjectLayout } from './screens/project-layout';
@@ -17,6 +18,7 @@ export function App() {
         <Route path="new" element={<NewRecordScreen />} />
         <Route path="records/:recordId" element={<RecordScreen />} />
         <Route path="records/:recordId/edit" element={<EditRecordScreen />} />
+        <Route path="form" element={<FormEditorScreen />} />
         <Route path="review" element={<ReviewScreen />} />
         <Route path="share" element={<ShareScreen />} />
       </Route>

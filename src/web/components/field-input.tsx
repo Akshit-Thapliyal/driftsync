@@ -57,9 +57,10 @@ export function FieldInput({ field, text, problem, onChange }: Props) {
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      {field.id === 'notes' ? (
+      {field.type === 'text' ? (
         <textarea
           {...shared}
+          rows={1}
           maxLength={maxTextLength}
           onChange={(event) => onChange(event.target.value)}
         />

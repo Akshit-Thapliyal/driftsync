@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { firstFormFields, type FormVersion } from './form';
+import { formV1 as form } from '../simulator/fixtures';
+import { firstFormFields } from './form';
 import { checkAgainstForm, operationSchema, type Operation } from './operation';
-
-const form: FormVersion = {
-  version: 1,
-  fields: firstFormFields,
-  publishedAt: '2026-12-01T00:00:00Z',
-};
 
 function operation(changes: Partial<Operation> = {}): Operation {
   return {

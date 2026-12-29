@@ -86,7 +86,8 @@ export async function runSchedule(
     if (roll < 0.45) return () => void device.edit(recordIds);
     if (roll < 0.8) return () => void device.sync();
     if (roll < 0.92) return () => device.toggleConnection();
-    if (roll < 0.96) return () => device.changeClock();
+    if (roll < 0.95) return () => device.changeClock();
+    if (roll < 0.98) return () => server.publish();
     return () => server.restart();
   }
 }

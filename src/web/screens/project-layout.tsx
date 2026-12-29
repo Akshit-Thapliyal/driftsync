@@ -136,9 +136,12 @@ function OpenProject({ membership }: { membership: Membership }) {
             Inspections
           </NavLink>
           {membership.role === 'head-office' && (
-            <NavLink to={`${base}/review`}>
-              Review{toReview > 0 && <span className="count">{toReview}</span>}
-            </NavLink>
+            <>
+              <NavLink to={`${base}/form`}>Form</NavLink>
+              <NavLink to={`${base}/review`}>
+                Review{toReview > 0 && <span className="count">{toReview}</span>}
+              </NavLink>
+            </>
           )}
           {membership.links && <NavLink to={`${base}/share`}>Links</NavLink>}
         </nav>

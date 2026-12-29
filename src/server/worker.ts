@@ -1,4 +1,9 @@
-import { createProjectRequestSchema, syncRequestSchema, type CreatedProject } from '../core/api';
+import {
+  createProjectRequestSchema,
+  publishFormRequestSchema,
+  syncRequestSchema,
+  type CreatedProject,
+} from '../core/api';
 import { json, readJson, RequestProblem } from './http';
 import type { Env } from './project-object';
 import { hashToken, newProjectId, newToken } from './tokens';
@@ -58,9 +63,15 @@ function findRoute(request: Request): { route: string; answer: Handler } {
     return { route: 'POST /api/projects', answer: createProject };
   }
 
-  const match = /^\/api\/projects\/([a-z0-9]{16})(\/sync)?$/.exec(pathname);
+  const match = /^\/api\/projects\/([a-z0-9]{16})(\/sync|\/forms)?$/.exec(pathname);
   const projectId = match?.[1];
-  if (projectId && match[2] && method === 'POST') {
+  if (projectId && match[2] === '/forms' && method === 'POST') {
+    return {
+      route: 'POST /api/projects/:id/forms',
+      answer: (req, env) => publishForm(req, env, projectId),
+    };
+  }
+  if (projectId && match[2] === '/sync' && method === 'POST') {
     return {
       route: 'POST /api/projects/:id/sync',
       answer: (req, env) => syncProject(req, env, projectId),
@@ -138,6 +149,21 @@ async function syncProject(request: Request, env: Env, projectId: string): Promi
   const response = await env.PROJECTS.getByName(projectId).sync(tokenHash, body);
   if (!response) throw noAccess();
   return json(response);
+}
+
+async function publishForm(request: Request, env: Env, projectId: string): Promise<Response> {
+  const tokenHash = await readTokenHash(request);
+  const body = await readJson(request, publishFormRequestSchema);
+  const result = await env.PROJECTS.getByName(projectId).publish(tokenHash, body);
+  if (result === 'no-access') throw noAccess();
+  if (result === 'not-allowed') {
+    throw new RequestProblem(403, 'not_allowed', 'Only head office can change the form.');
+  }
+  if ('problem' in result) {
+    const status = result.problem === 'form_out_of_date' ? 409 : 400;
+    throw new RequestProblem(status, result.problem, result.message);
+  }
+  return json({ form: result.form }, 201);
 }
 
 async function readTokenHash(request: Request): Promise<string> {
