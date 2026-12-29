@@ -1,0 +1,139 @@
+import { createProjectRequestSchema, syncRequestSchema, type CreatedProject } from '../core/api';
+import { json, readJson, RequestProblem } from './http';
+import type { Env } from './project-object';
+import { hashToken, newProjectId, newToken } from './tokens';
+
+export { ProjectObject } from './project-object';
+
+export default {
+  async fetch(request, env): Promise<Response> {
+    const requestId = crypto.randomUUID();
+    const startedAt = Date.now();
+    const { route, answer } = findRoute(request);
+
+    let response: Response;
+    let errorCode: string | undefined;
+    try {
+      response = await answer(request, env);
+    } catch (error) {
+      const problem = toProblem(error, requestId);
+      errorCode = problem.code;
+      response = json(
+        { error: { code: problem.code, message: problem.message, requestId } },
+        problem.status,
+      );
+    }
+
+    // The route pattern is logged, not the real path. Tokens and answers are never logged.
+    console.log(
+      JSON.stringify({
+        requestId,
+        route,
+        status: response.status,
+        durationMs: Date.now() - startedAt,
+        errorCode,
+      }),
+    );
+    return response;
+  },
+} satisfies ExportedHandler<Env>;
+
+type Handler = (request: Request, env: Env) => Promise<Response>;
+
+function findRoute(request: Request): { route: string; answer: Handler } {
+  const { pathname } = new URL(request.url);
+  const { method } = request;
+
+  if (pathname === '/api/health' && method === 'GET') {
+    return { route: 'GET /api/health', answer: checkHealth };
+  }
+  if (pathname === '/api/projects' && method === 'POST') {
+    return { route: 'POST /api/projects', answer: createProject };
+  }
+
+  const match = /^\/api\/projects\/([a-z0-9]{16})(\/sync)?$/.exec(pathname);
+  const projectId = match?.[1];
+  if (projectId && match[2] && method === 'POST') {
+    return {
+      route: 'POST /api/projects/:id/sync',
+      answer: (req, env) => syncProject(req, env, projectId),
+    };
+  }
+  if (projectId && !match[2] && method === 'GET') {
+    return {
+      route: 'GET /api/projects/:id',
+      answer: (req, env) => describeProject(req, env, projectId),
+    };
+  }
+
+  return {
+    route: 'unknown',
+    answer: () => Promise.reject(new RequestProblem(404, 'not_found', 'There is nothing here.')),
+  };
+}
+
+async function checkHealth(_request: Request, env: Env): Promise<Response> {
+  try {
+    await env.PROJECTS.getByName('health-check').ping();
+    return json({ status: 'ok', commit: env.COMMIT });
+  } catch {
+    throw new RequestProblem(503, 'storage_unavailable', 'Storage is not responding.');
+  }
+}
+
+async function createProject(request: Request, env: Env): Promise<Response> {
+  const address = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const { success } = await env.CREATE_LIMIT.limit({ key: address });
+  if (!success) {
+    throw new RequestProblem(429, 'too_many_projects', 'Please wait a minute, then try again.');
+  }
+
+  const { name } = await readJson(request, createProjectRequestSchema);
+  const created: CreatedProject = {
+    projectId: newProjectId(),
+    headOfficeToken: newToken(),
+    fieldToken: newToken(),
+  };
+  await env.PROJECTS.getByName(created.projectId).create(
+    name,
+    await hashToken(created.headOfficeToken),
+    await hashToken(created.fieldToken),
+  );
+  return json(created, 201);
+}
+
+async function describeProject(request: Request, env: Env, projectId: string): Promise<Response> {
+  const tokenHash = await readTokenHash(request);
+  const summary = await env.PROJECTS.getByName(projectId).summary(tokenHash);
+  if (!summary) throw noAccess();
+  return json(summary);
+}
+
+async function syncProject(request: Request, env: Env, projectId: string): Promise<Response> {
+  const tokenHash = await readTokenHash(request);
+  const body = await readJson(request, syncRequestSchema);
+  const response = await env.PROJECTS.getByName(projectId).sync(tokenHash, body);
+  if (!response) throw noAccess();
+  return json(response);
+}
+
+async function readTokenHash(request: Request): Promise<string> {
+  const match = /^Bearer ([a-z0-9]{32})$/.exec(request.headers.get('Authorization') ?? '');
+  if (!match?.[1]) throw noAccess();
+  return hashToken(match[1]);
+}
+
+/** One message for "no such project" and "wrong link", so nobody can probe for projects. */
+function noAccess(): RequestProblem {
+  return new RequestProblem(401, 'no_access', 'This link is wrong, or the project has expired.');
+}
+
+function toProblem(error: unknown, requestId: string): RequestProblem {
+  if (error instanceof RequestProblem) return error;
+  console.error(JSON.stringify({ requestId, unexpected: String(error) }));
+  return new RequestProblem(
+    500,
+    'unexpected',
+    'Something went wrong on our side. Please try again.',
+  );
+}

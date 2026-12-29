@@ -1,0 +1,251 @@
+/* Shared look: cool paper, black ink, and yellow for "only on this device". */
+:root {
+  --paper: #e9edeb;
+  --sheet: #fbfcfb;
+  --ink: #12181a;
+  --ink-soft: #4b5659;
+  --rule: #bcc6c3;
+  --rule-soft: #d8dfdc;
+  --local: #ffdf1b;
+  --local-soft: #fff6bf;
+  --alarm: #b3261e;
+  --alarm-soft: #fbe6e2;
+  --safe: #17683f;
+  --safe-soft: #dcefe3;
+
+  --sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.75rem;
+  --step-3: clamp(2.25rem, 1.4rem + 3vw, 4rem);
+  --small: 0.875rem;
+
+  --target: 2.75rem;
+  --radius: 3px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--step-0) / 1.5 var(--sans);
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: var(--small);
+}
+
+.soft {
+  color: var(--ink-soft);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--target);
+  padding: 0.5rem 1.1rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--sheet);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: #2c3639;
+}
+
+.button.quiet {
+  background: transparent;
+  color: var(--ink);
+}
+
+.button.quiet:hover {
+  background: var(--rule-soft);
+}
+
+.button:disabled {
+  border-color: var(--rule);
+  background: var(--rule-soft);
+  color: var(--ink-soft);
+  cursor: not-allowed;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--target);
+  padding: 0.5rem 0.7rem;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+
+textarea.input {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--alarm);
+  border-width: 2px;
+}
+
+/* Status: always an icon, a word and a colour together. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.1rem 0.55rem 0.1rem 0.45rem;
+  border-radius: var(--radius);
+  font-size: var(--small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status svg {
+  flex: none;
+}
+
+.status.local {
+  background: var(--local);
+}
+
+.status.synced {
+  background: var(--safe-soft);
+  color: var(--safe);
+}
+
+.status.alarm {
+  background: var(--alarm-soft);
+  color: var(--alarm);
+}
+
+.status.plain {
+  background: var(--rule-soft);
+}
+
+/* History strip: who set this answer, on which form version, and what replaced it. */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0;
+  font-size: var(--small);
+}
+
+.strip li {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.2rem 0.75rem 0.2rem 1.15rem;
+  border-top: 2px solid var(--rule);
+}
+
+.strip li::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--sheet);
+}
+
+.strip li.current {
+  border-top-color: var(--ink);
+}
+
+.strip li.current::before {
+  background: var(--ink);
+}
+
+.strip li.local::before {
+  background: var(--local);
+}
+
+.strip li.conflict::before {
+  border-color: var(--alarm);
+  background: var(--alarm);
+}
+
+.strip li.replaced .answer {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

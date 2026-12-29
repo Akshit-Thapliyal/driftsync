@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DriftSync visual prototype</title>
+<!-- A picture of the design, not the app. Every name and answer here is invented. -->
+<link rel="stylesheet" href="../../node_modules/@fontsource/atkinson-hyperlegible-next/400.css" />
+<link rel="stylesheet" href="../../node_modules/@fontsource/atkinson-hyperlegible-next/600.css" />
+<link rel="stylesheet" href="../../node_modules/@fontsource/atkinson-hyperlegible-mono/400.css" />
+<link rel="stylesheet" href="../../src/web/styles/base.css" />
+<link rel="stylesheet" href="../../src/web/styles/demo.css" />
+<style>
+main{max-width:96rem;margin:auto;padding:1.5rem clamp(1rem,3vw,3rem) 5rem}
+.screen{padding:3rem 0;border-bottom:2px solid var(--ink)}
+.lead{display:flex;flex-wrap:wrap;gap:1rem 3rem;justify-content:space-between;align-items:end;margin-bottom:1.5rem}
+.lead h1{font-size:var(--step-3);letter-spacing:-.025em;max-width:17ch}
+.lead h2{font-size:var(--step-2)} .lead p{max-width:44ch}
+.record{display:grid;grid-template-columns:18rem 1fr 22rem;background:var(--sheet);border:2px solid var(--ink)}
+.record>*{padding:1.25rem} .record nav{padding:0;border-right:2px solid var(--ink)}
+.record nav a{display:block;padding:.9rem 1.25rem;text-decoration:none;border-bottom:1px solid var(--rule-soft)}
+.record nav a[aria-current]{background:var(--ink);color:var(--sheet)} .record nav b{display:block}
+.decide{border-left:2px solid var(--ink);background:var(--alarm-soft)}
+.choice{display:block;width:100%;text-align:left;background:var(--sheet);border:2px solid var(--ink);border-radius:var(--radius);padding:.8rem 1rem;margin-top:.8rem}
+.choice b{display:block;font-size:var(--step-1)}
+.lab{display:grid;grid-template-columns:20rem 1fr;background:var(--sheet);border:2px solid var(--ink)}
+.lab aside{padding:1.25rem;border-right:2px solid var(--ink)} .lab label{display:flex;gap:.7rem;padding:.7rem 0;border-bottom:1px solid var(--rule-soft)}
+.runs{display:grid;grid-template-columns:repeat(50,1fr);gap:3px;padding:1.25rem} .runs i{aspect-ratio:1;background:var(--safe)} .runs i.bad{background:var(--alarm);outline:2px solid var(--alarm);outline-offset:1px} .runs i.todo{background:var(--rule-soft)}
+.verdict{border-top:2px solid var(--ink);padding:1.25rem;background:var(--alarm-soft)}
+@media(max-width:62rem){.record,.lab{grid-template-columns:1fr}.record nav,.lab aside{border-right:0;border-bottom:2px solid var(--ink)}.decide{border-left:0;border-top:2px solid var(--ink)}.runs{grid-template-columns:repeat(25,1fr)}}
+</style>
+</head>
+<body><main>
+<section class="screen">
+  <div class="lead"><h1>Change the form. Lose the signal. Keep every answer.</h1>
+  <p>Two inspectors edit the same building on different versions of a form. Take one offline and watch what happens when it comes back.</p></div>
+  <div class="bench">
+    <article class="unit offline"><header class="unit-head"><h2>Asha’s tablet</h2><button class="switch" role="switch" aria-checked="false"><span>Offline</span><span class="track"></span></button><span class="mono">Form v1</span></header>
+      <div class="unit-body"><dl class="answers">
+        <div><dt>Site</dt><dd>Lakeview School, Block C</dd><span class="status synced">✓ Synced</span></div>
+        <div><dt>Site contact</dt><dd>Meera Rao</dd><span class="status local">▪ On this device</span>
+          <ol class="strip"><li class="replaced"><span class="answer">M. Rao</span><span class="mono">v1 Ravi</span></li><li class="local current"><span class="answer">Meera Rao</span><span class="mono">v1 Asha</span></li></ol></div>
+        <div><dt>Fire exit</dt><dd>Damaged</dd><span class="status local">▪ On this device</span></div>
+      </dl></div></article>
+    <section class="unit ledger"><header class="unit-head"><h2>Server log</h2><span class="mono">14 saved</span></header><ol>
+      <li><span class="position">11</span><span>Site<br>Lakeview School, Bl…</span><span class="version">v1</span></li>
+      <li><span class="position">12</span><span>Site contact<br>M. Rao</span><span class="version">v1</span></li>
+      <li><span class="position">13</span><span>Form published<br>Site contact split in 2</span><span class="version">v2</span></li>
+      <li><span class="position">14</span><span>First name<br>Mira</span><span class="version">v2</span></li></ol></section>
+    <article class="unit"><header class="unit-head"><h2>Ravi’s laptop</h2><button class="switch" role="switch" aria-checked="true"><span>Online</span><span class="track"></span></button><span class="mono">Form v2</span></header>
+      <div class="unit-body"><dl class="answers">
+        <div><dt>Site</dt><dd>Lakeview School, Block C</dd><span class="status synced">✓ Synced</span></div>
+        <div><dt>First name</dt><dd>Mira</dd><span class="status synced">✓ Synced</span>
+          <ol class="strip"><li class="replaced"><span class="answer">M.</span><span class="mono">v1 Ravi</span></li><li class="current"><span class="answer">Mira</span><span class="mono">v2 Ravi</span></li></ol></div>
+        <div><dt>Last name</dt><dd>Rao</dd><span class="status synced">✓ Synced</span></div>
+      </dl></div></article>
+  </div>
+  <div class="timeline"><svg viewBox="0 0 1200 190" role="img" aria-label="Timeline of edits moving between two devices and the server" font-family="Atkinson Hyperlegible Next" font-size="14">
+    <g stroke="#12181a" stroke-width="2"><path d="M150 40H1180M150 95H1180M150 150H1180"/></g>
+    <path d="M520 40H980" stroke="#ffdf1b" stroke-width="12"/><path d="M520 40H980" stroke="#12181a" stroke-width="2" stroke-dasharray="3 6"/>
+    <g font-weight="600"><text x="20" y="45">Asha</text><text x="20" y="100">Server</text><text x="20" y="155">Ravi</text></g>
+    <g fill="none" stroke="#12181a" stroke-width="2"><path d="M300 150L340 95L380 40M600 95L640 150M760 150L800 95M980 40L1020 95L1060 150"/></g>
+    <g stroke="#12181a" stroke-width="2"><circle cx="300" cy="150" r="7" fill="#12181a"/><circle cx="720" cy="40" r="7" fill="#ffdf1b"/><circle cx="760" cy="150" r="7" fill="#12181a"/><rect x="592" y="87" width="16" height="16" fill="#fbfcfb"/></g>
+    <circle cx="1020" cy="95" r="8" fill="#b3261e"/>
+    <text x="275" y="178">M. Rao</text><text x="560" y="125">Form v2</text><text x="690" y="24">Meera Rao</text><text x="745" y="178">Mira</text><text x="960" y="125" fill="#b3261e" font-weight="600">First name disagrees</text></svg></div>
+</section>
+<section class="screen"><div class="lead"><h2>Record and decision</h2></div>
+  <div class="record"><nav aria-label="Inspections"><a href="#"><b>Harbour Mill</b>Synced</a><a href="#" aria-current="page"><b>Lakeview School, Block C</b>1 answer disagrees</a><a href="#"><b>Old Post Office</b>Incomplete</a></nav>
+  <div><h2>Lakeview School, Block C</h2><dl class="answers"><div><dt>Inspected on</dt><dd>12 Dec 2026</dd><span class="status synced">✓ Synced</span></div><div><dt>First name</dt><dd>Mira / Meera</dd><span class="status alarm">! Two answers</span><ol class="strip"><li class="conflict"><span class="answer">Mira</span><span class="mono">v2 Ravi</span></li><li class="conflict"><span class="answer">Meera</span><span class="mono">v1 Asha</span></li></ol></div><div><dt>Last name</dt><dd>Rao</dd><span class="status synced">✓ Synced</span></div></dl></div>
+  <div class="decide"><h3>Which first name is right?</h3><p>Asha and Ravi changed this without seeing each other’s edit.</p><button class="choice"><b>Mira</b>Ravi, form v2, 10:42</button><button class="choice"><b>Meera</b>Asha, form v1, 10:38</button><p style="margin-top:1rem"><a href="#">Type a different answer</a></p></div></div>
+</section>
+<section class="screen"><div class="lead"><h2>Failure lab</h2><p>Each square is one simulated day of crashes, lost replies and wrong clocks.</p></div>
+  <div class="lab"><aside><h3>Sync method</h3><label><input type="radio" name="m"/>DriftSync</label><label><input type="radio" name="m" checked/>Newest clock wins</label><label><input type="radio" name="m"/>Confirm before saving</label><label><input type="radio" name="m"/>Keep duplicates</label><label><input type="radio" name="m"/>Drop what doesn’t fit</label><p style="margin-top:1rem"><button class="button">Run 500 schedules</button></p></aside>
+  <div><div class="runs" id="runs"></div><div class="verdict"><h3>Seed 317 lost an answer</h3><p>Asha’s clock was 2 days ahead, so her older edit silently replaced Ravi’s.</p><p style="margin-top:.8rem"><button class="button quiet">Step through seed 317</button></p></div></div></div>
+</section>
+</main><script>document.getElementById('runs').innerHTML=Array.from({length:500},(_,i)=>`<i class="${[73,206,317].includes(i)?'bad':i>410?'todo':''}"></i>`).join('')</script></body></html>
