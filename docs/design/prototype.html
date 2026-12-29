@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../../node_modules/@fontsource/atkinson-hyperlegible-next/600.css" />
 <link rel="stylesheet" href="../../node_modules/@fontsource/atkinson-hyperlegible-mono/400.css" />
 <link rel="stylesheet" href="../../src/web/styles/base.css" />
+<link rel="stylesheet" href="../../src/web/styles/app.css" />
 <link rel="stylesheet" href="../../src/web/styles/demo.css" />
 <style>
 main{max-width:96rem;margin:auto;padding:1.5rem clamp(1rem,3vw,3rem) 5rem}
@@ -37,10 +38,10 @@ main{max-width:96rem;margin:auto;padding:1.5rem clamp(1rem,3vw,3rem) 5rem}
   <div class="bench">
     <article class="unit offline"><header class="unit-head"><h2>Asha’s tablet</h2><button class="switch" role="switch" aria-checked="false"><span>Offline</span><span class="track"></span></button><span class="mono">Form v1</span></header>
       <div class="unit-body"><dl class="answers">
-        <div><dt>Site</dt><dd>Lakeview School, Block C</dd><span class="status synced">✓ Synced</span></div>
-        <div><dt>Site contact</dt><dd>Meera Rao</dd><span class="status local">▪ On this device</span>
-          <ol class="strip"><li class="replaced"><span class="answer">M. Rao</span><span class="mono">v1 Ravi</span></li><li class="local current"><span class="answer">Meera Rao</span><span class="mono">v1 Asha</span></li></ol></div>
-        <div><dt>Fire exit</dt><dd>Damaged</dd><span class="status local">▪ On this device</span></div>
+        <div><dt>Site</dt><dd><span class="value">Lakeview School, Block C</span><span class="status synced">✓ Synced</span></dd></div>
+        <div><dt>Site contact</dt><dd><span class="value">Meera Rao</span><span class="status local">▪ On this device</span>
+          <ol class="strip"><li class="replaced"><span class="answer">M. Rao</span><span class="mono">v1 Ravi</span></li><li class="local current"><span class="answer">Meera Rao</span><span class="mono">v1 Asha</span></li></ol></dd></div>
+        <div><dt>Fire exit</dt><dd><span class="value">Damaged</span><span class="status local">▪ On this device</span></dd></div>
       </dl></div></article>
     <section class="unit ledger"><header class="unit-head"><h2>Server log</h2><span class="mono">14 saved</span></header><ol>
       <li><span class="position">11</span><span>Site<br>Lakeview School, Bl…</span><span class="version">v1</span></li>
@@ -49,10 +50,10 @@ main{max-width:96rem;margin:auto;padding:1.5rem clamp(1rem,3vw,3rem) 5rem}
       <li><span class="position">14</span><span>First name<br>Mira</span><span class="version">v2</span></li></ol></section>
     <article class="unit"><header class="unit-head"><h2>Ravi’s laptop</h2><button class="switch" role="switch" aria-checked="true"><span>Online</span><span class="track"></span></button><span class="mono">Form v2</span></header>
       <div class="unit-body"><dl class="answers">
-        <div><dt>Site</dt><dd>Lakeview School, Block C</dd><span class="status synced">✓ Synced</span></div>
-        <div><dt>First name</dt><dd>Mira</dd><span class="status synced">✓ Synced</span>
-          <ol class="strip"><li class="replaced"><span class="answer">M.</span><span class="mono">v1 Ravi</span></li><li class="current"><span class="answer">Mira</span><span class="mono">v2 Ravi</span></li></ol></div>
-        <div><dt>Last name</dt><dd>Rao</dd><span class="status synced">✓ Synced</span></div>
+        <div><dt>Site</dt><dd><span class="value">Lakeview School, Block C</span><span class="status synced">✓ Synced</span></dd></div>
+        <div><dt>First name</dt><dd><span class="value">Mira</span><span class="status synced">✓ Synced</span>
+          <ol class="strip"><li class="replaced"><span class="answer">M.</span><span class="mono">v1 Ravi</span></li><li class="current"><span class="answer">Mira</span><span class="mono">v2 Ravi</span></li></ol></dd></div>
+        <div><dt>Last name</dt><dd><span class="value">Rao</span><span class="status synced">✓ Synced</span></dd></div>
       </dl></div></article>
   </div>
   <div class="timeline"><svg viewBox="0 0 1200 190" role="img" aria-label="Timeline of edits moving between two devices and the server" font-family="Atkinson Hyperlegible Next" font-size="14">
@@ -66,7 +67,7 @@ main{max-width:96rem;margin:auto;padding:1.5rem clamp(1rem,3vw,3rem) 5rem}
 </section>
 <section class="screen"><div class="lead"><h2>Record and decision</h2></div>
   <div class="record"><nav aria-label="Inspections"><a href="#"><b>Harbour Mill</b>Synced</a><a href="#" aria-current="page"><b>Lakeview School, Block C</b>1 answer disagrees</a><a href="#"><b>Old Post Office</b>Incomplete</a></nav>
-  <div><h2>Lakeview School, Block C</h2><dl class="answers"><div><dt>Inspected on</dt><dd>12 Dec 2026</dd><span class="status synced">✓ Synced</span></div><div><dt>First name</dt><dd>Mira / Meera</dd><span class="status alarm">! Two answers</span><ol class="strip"><li class="conflict"><span class="answer">Mira</span><span class="mono">v2 Ravi</span></li><li class="conflict"><span class="answer">Meera</span><span class="mono">v1 Asha</span></li></ol></div><div><dt>Last name</dt><dd>Rao</dd><span class="status synced">✓ Synced</span></div></dl></div>
+  <div><h2>Lakeview School, Block C</h2><dl class="answers"><div><dt>Inspected on</dt><dd><span class="value">12 Dec 2026</span><span class="status synced">✓ Synced</span></dd></div><div><dt>First name</dt><dd><span class="value">Mira / Meera</span><span class="status alarm">! Two answers</span><ol class="strip"><li class="conflict"><span class="answer">Mira</span><span class="mono">v2 Ravi</span></li><li class="conflict"><span class="answer">Meera</span><span class="mono">v1 Asha</span></li></ol></dd></div><div><dt>Last name</dt><dd><span class="value">Rao</span><span class="status synced">✓ Synced</span></dd></div></dl></div>
   <div class="decide"><h3>Which first name is right?</h3><p>Asha and Ravi changed this without seeing each other’s edit.</p><button class="choice"><b>Mira</b>Ravi, form v2, 10:42</button><button class="choice"><b>Meera</b>Asha, form v1, 10:38</button><p style="margin-top:1rem"><a href="#">Type a different answer</a></p></div></div>
 </section>
 <section class="screen"><div class="lead"><h2>Failure lab</h2><p>Each square is one simulated day of crashes, lost replies and wrong clocks.</p></div>

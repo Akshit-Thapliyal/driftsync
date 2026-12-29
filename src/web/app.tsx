@@ -1,0 +1,31 @@
+import { Route, Routes } from 'react-router';
+import { Message } from './components/message';
+import { HomeScreen } from './screens/home';
+import { NewRecordScreen } from './screens/new-record';
+import { ProjectLayout } from './screens/project-layout';
+import { NoRecordChosen, RecordScreen } from './screens/record';
+import { ShareScreen } from './screens/share';
+
+export function App() {
+  return (
+    <Routes>
+      <Route index element={<HomeScreen />} />
+      <Route path="p/:projectId" element={<ProjectLayout />}>
+        <Route index element={<NoRecordChosen />} />
+        <Route path="new" element={<NewRecordScreen />} />
+        <Route path="records/:recordId" element={<RecordScreen />} />
+        <Route path="share" element={<ShareScreen />} />
+      </Route>
+      <Route
+        path="*"
+        element={
+          <main className="page">
+            <Message title="This page does not exist" link={{ to: '/', label: 'Go to the start' }}>
+              Check the address, or start again from the first page.
+            </Message>
+          </main>
+        }
+      />
+    </Routes>
+  );
+}

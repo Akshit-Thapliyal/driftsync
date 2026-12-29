@@ -102,30 +102,6 @@
   translate: 1.42rem 0;
 }
 
-.answers > div {
-  display: grid;
-  grid-template-columns: 9rem 1fr auto;
-  gap: 0.15rem 1rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--rule-soft);
-}
-
-.answers dt {
-  color: var(--ink-soft);
-}
-
-.answers dd {
-  min-width: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.answers .strip {
-  grid-column: 2 / -1;
-  font-weight: 400;
-  margin-top: 0.45rem;
-}
-
 .timeline {
   border: 2px solid var(--ink);
   border-top: 0;
@@ -146,17 +122,5 @@
   .ledger {
     border-inline: 0;
     border-block: 2px solid var(--ink);
-  }
-}
-
-@media (max-width: 34rem) {
-  .answers > div {
-    grid-template-columns: 1fr auto;
-  }
-  .answers dt {
-    grid-column: 1 / -1;
-  }
-  .answers .strip {
-    grid-column: 1 / -1;
   }
 }
