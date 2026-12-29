@@ -106,3 +106,28 @@ test('a draft survives when someone else publishes first', async ({ page, browse
   await other.getByRole('button', { name: 'Publish version 3' }).click();
   await expect(other.getByText('Version 3 is published.')).toBeVisible();
 });
+
+test('says a form is published only once this device has it', async ({ page }) => {
+  await createProject(page);
+  await page.getByRole('link', { name: 'Form', exact: true }).click();
+  await page.getByRole('button', { name: 'Rename Site', exact: true }).click();
+  await page.getByLabel('New name').fill('Building');
+  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+
+  await page.route('**/sync', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Publish version 2' }).click();
+  await expect(page.getByText('Version 2 is published.')).toBeVisible();
+  expect(await page.getByText('Building', { exact: true }).count()).toBe(1);
+});
+
+test('shows how to recover when the app cannot start', async ({ page }) => {
+  // This is what a browser sees if it asks for a script in the middle of a deployment.
+  await page.route('**/*.{js,tsx}', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }),
+  );
+  await page.goto('/');
+  await expect(page.getByText('reload the page')).toBeVisible();
+});

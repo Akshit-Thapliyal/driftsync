@@ -11,5 +11,7 @@ Each entry says how the bug was found, what caused it and how it was fixed.
 | 4 | Simulator results | The planted "confirm before saving" bug was caught in only 2 of 1,000 runs | Server crashes rarely fell just after a request | Crashes now often follow a request; caught in 500 of 10,000 runs |
 | 5 | Damaging the code on purpose | Marking every sent answer as refused passed all six rules | The simulator never checked that valid answers were accepted | A refused answer now fails the run; 300 of 300 runs catch the damage |
 | 6 | Checking the code against `SPEC.md` | A retired choice ID could be used again through the API | Only question IDs were checked for reuse | Choice IDs are checked too |
+| 7 | Browser test on the live site | "Version 2 is published" appeared before this device had version 2, so the next inspection could open on the old form | The message was shown before the sync that fetches the new form | It appears after that sync |
+| 8 | Failed live test after a deployment | A visitor whose script could not load saw a blank page | Nothing was on the page until the script ran | The page starts with a message saying how to recover |
 
 Numbers 4 and 5 were weaknesses in the simulator, not the app. They are listed because a test that rarely catches a bug is almost as misleading as one that never does.

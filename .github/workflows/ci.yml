@@ -59,10 +59,24 @@ jobs:
           echo "Live at $url" >> "$GITHUB_STEP_SUMMARY"
       - name: Wait until this commit is live
         run: |
-          for attempt in $(seq 1 30); do
-            curl -fsS "$BASE_URL/api/health" | grep -q "$GITHUB_SHA" && exit 0
-            sleep 4
+          # Servers switch over one by one, so ask for several good answers in a row.
+          # A script that is missing comes back as a web page, not as an error.
+          script=$(grep -oE '/assets/index-[^"]+\.js' dist/client/index.html)
+          good=0
+          for attempt in $(seq 1 60); do
+            if curl -fsS -m 10 "$BASE_URL/api/health" | grep -q "$GITHUB_SHA" &&
+              curl -fsS -m 10 "$BASE_URL/" | grep -q "$script" &&
+              curl -fsSI -m 10 "$BASE_URL$script" | grep -qi 'content-type:.*javascript'; then
+              good=$((good + 1))
+            else
+              good=0
+            fi
+            [ "$good" -ge 5 ] && exit 0
+            sleep 2
           done
           echo "The new version did not become healthy." && exit 1
       - run: npx playwright install chromium
       - run: npx playwright test first-record --project=desktop
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: live-test-results, path: test-results }

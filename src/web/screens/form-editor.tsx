@@ -42,20 +42,20 @@ export function FormEditorScreen() {
   async function publish() {
     setPublishing(true);
     setProblem('');
+    let published = '';
     try {
-      const published = await publishForm(membership.projectId, membership.token, {
+      const { form: next } = await publishForm(membership.projectId, membership.token, {
         baseVersion: form.version,
         changes,
       });
       draft.clear();
-      setDone(
-        `Version ${published.form.version} is published. Devices get it when they next sync.`,
-      );
+      published = `Version ${next.version} is published. Devices get it when they next sync.`;
     } catch (error) {
       setProblem(explain(error));
     }
     // Fetches the new version, whether it is ours or the one that got there first.
     await session.syncNow();
+    setDone(published);
     setPublishing(false);
   }
 
