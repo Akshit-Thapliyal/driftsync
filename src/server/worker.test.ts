@@ -38,10 +38,13 @@ describe('creating a project', () => {
     },
   );
 
-  it('slows down one address that creates too many', async () => {
-    const statuses = [];
-    for (let i = 0; i < 12; i++) statuses.push((await create({ name: 'Again' }, '9.9.9.9')).status);
-    expect(statuses).toContain(429);
+  it('stops one address after 20 projects without affecting another', async () => {
+    const statuses = await Promise.all(
+      Array.from({ length: 25 }, async () => (await create({ name: 'Again' }, '9.9.9.9')).status),
+    );
+    expect(statuses.filter((status) => status === 201)).toHaveLength(20);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(5);
+    expect((await create({ name: 'Someone else' }, '8.8.8.8')).status).toBe(201);
   });
 });
 

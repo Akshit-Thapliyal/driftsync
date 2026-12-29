@@ -174,6 +174,7 @@ textarea.input {
 
 .status.local {
   background: var(--local);
+  color: var(--ink);
 }
 
 .status.synced {
@@ -188,6 +189,7 @@ textarea.input {
 
 .status.plain {
   background: var(--rule-soft);
+  color: var(--ink);
 }
 
 /* History strip: who set this answer, on which form version, and what replaced it. */

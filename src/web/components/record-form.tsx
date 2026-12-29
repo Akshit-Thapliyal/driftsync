@@ -1,74 +1,88 @@
 import { useState, type FormEvent } from 'react';
+import type { AnswerChange } from '../../core/device';
 import type { FormVersion } from '../../core/form';
-import type { Answer } from '../../core/operation';
+import type { FieldAnswer } from '../../core/records';
 import { explain } from '../server-connection';
 import { answerToText, FieldInput, textToAnswer } from './field-input';
 
 type Props = {
   form: FormVersion;
-  start: Map<string, Answer>;
+  /** Empty for a new inspection. */
+  answers: FieldAnswer[];
   saveLabel: string;
-  /** Receives only the answers that changed. */
-  onSave: (changed: Map<string, Answer>) => Promise<void>;
+  onSave: (changes: AnswerChange[], formVersion: number) => Promise<void>;
   onCancel: () => void;
 };
 
-export function RecordForm({ form, start, saveLabel, onSave, onCancel }: Props) {
-  const [texts, setTexts] = useState(() => {
-    const entries = form.fields.map((field) => [
-      field.id,
-      answerToText(start.get(field.id) ?? null),
-    ]);
-    return Object.fromEntries(entries) as Record<string, string>;
-  });
+export function RecordForm(props: Props) {
+  // Frozen when the form opens. If new data or a new form version arrives while the person is
+  // typing, they still finish the form they started, and we know exactly what they had seen.
+  const [{ form, answers }] = useState({ form: props.form, answers: props.answers });
+  const [texts, setTexts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(form.fields.map(({ id }) => [id, answerToText(valueOf(id))])),
+  );
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [saveProblem, setSaveProblem] = useState('');
   const [saving, setSaving] = useState(false);
 
+  function startOf(fieldId: string) {
+    return answers.find((answer) => answer.field.id === fieldId);
+  }
+
+  function valueOf(fieldId: string) {
+    return startOf(fieldId)?.value ?? null;
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault();
-    const { changed, found } = readAnswers();
+    const { changes, found } = readChanges();
     setProblems(found);
     setSaveProblem('');
     if (Object.keys(found).length > 0) return setSaveProblem('Fix the marked answers, then save.');
-    if (changed.size === 0) return setSaveProblem('Nothing has changed yet.');
+    if (changes.length === 0) return setSaveProblem('Nothing has changed yet.');
 
     setSaving(true);
     try {
-      await onSave(changed);
+      await props.onSave(changes, form.version);
     } catch (error) {
       setSaveProblem(explain(error));
       setSaving(false);
     }
   }
 
-  function readAnswers() {
-    const changed = new Map<string, Answer>();
+  function readChanges() {
+    const changes: AnswerChange[] = [];
     const found: Record<string, string> = {};
     for (const field of form.fields) {
       const result = textToAnswer(texts[field.id] ?? '', field);
-      if ('problem' in result) found[field.id] = result.problem;
-      else if (result.value !== (start.get(field.id) ?? null)) changed.set(field.id, result.value);
+      if ('problem' in result) {
+        found[field.id] = result.problem;
+      } else if (result.value !== valueOf(field.id)) {
+        const parents = (startOf(field.id)?.current ?? []).map((edit) => edit.opId);
+        changes.push({ fieldId: field.id, value: result.value, parents });
+      }
     }
-    return { changed, found };
+    return { changes, found };
   }
 
   return (
     <form className="record-form" onSubmit={(event) => void save(event)} noValidate>
-      {form.fields.map((field) => (
-        <FieldInput
-          key={field.id}
-          field={field}
-          text={texts[field.id] ?? ''}
-          problem={problems[field.id]}
-          onChange={(text) => setTexts((current) => ({ ...current, [field.id]: text }))}
-        />
-      ))}
+      {form.fields
+        .filter((field) => startOf(field.id)?.status !== 'conflict')
+        .map((field) => (
+          <FieldInput
+            key={field.id}
+            field={field}
+            text={texts[field.id] ?? ''}
+            problem={problems[field.id]}
+            onChange={(text) => setTexts((current) => ({ ...current, [field.id]: text }))}
+          />
+        ))}
       <div className="actions">
         <button className="button" type="submit" disabled={saving}>
-          {saving ? 'Saving…' : saveLabel}
+          {saving ? 'Saving…' : props.saveLabel}
         </button>
-        <button className="button quiet" type="button" onClick={onCancel}>
+        <button className="button quiet" type="button" onClick={props.onCancel}>
           Cancel
         </button>
         <p className="problem" role="alert">

@@ -3,7 +3,14 @@ import { json, readJson, RequestProblem } from './http';
 import type { Env } from './project-object';
 import { hashToken, newProjectId, newToken } from './tokens';
 
+export { CounterObject } from './counter-object';
 export { ProjectObject } from './project-object';
+
+const minute = 60_000;
+const creationLimits = {
+  perAddress: { count: 20, periodMs: 10 * minute },
+  everyone: { count: 500, periodMs: 24 * 60 * minute },
+};
 
 export default {
   async fetch(request, env): Promise<Response> {
@@ -82,13 +89,9 @@ async function checkHealth(_request: Request, env: Env): Promise<Response> {
 }
 
 async function createProject(request: Request, env: Env): Promise<Response> {
-  const address = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-  const { success } = await env.CREATE_LIMIT.limit({ key: address });
-  if (!success) {
-    throw new RequestProblem(429, 'too_many_projects', 'Please wait a minute, then try again.');
-  }
-
   const { name } = await readJson(request, createProjectRequestSchema);
+  await limitCreation(request, env);
+
   const created: CreatedProject = {
     projectId: newProjectId(),
     headOfficeToken: newToken(),
@@ -100,6 +103,26 @@ async function createProject(request: Request, env: Env): Promise<Response> {
     await hashToken(created.fieldToken),
   );
   return json(created, 201);
+}
+
+/** Protects the free daily quota. Cloudflare sets this header itself, so callers cannot fake it. */
+async function limitCreation(request: Request, env: Env): Promise<void> {
+  const address = request.headers.get('CF-Connecting-IP');
+  if (!address || address === '127.0.0.1' || address === '::1') return; // running locally
+
+  const { perAddress, everyone } = creationLimits;
+  const allowed =
+    (await env.COUNTERS.getByName(`address:${address}`).take(
+      perAddress.count,
+      perAddress.periodMs,
+    )) && (await env.COUNTERS.getByName('everyone').take(everyone.count, everyone.periodMs));
+  if (!allowed) {
+    throw new RequestProblem(
+      429,
+      'too_many_projects',
+      'Too many projects were created just now. Please try again in 10 minutes.',
+    );
+  }
 }
 
 async function describeProject(request: Request, env: Env, projectId: string): Promise<Response> {

@@ -30,6 +30,7 @@ export const operationSchema = z.strictObject({
 export type Operation = z.infer<typeof operationSchema>;
 
 export type RejectionReason =
+  | 'replaces_itself'
   | 'unknown_form_version'
   | 'unknown_field'
   | 'wrong_answer_type'
@@ -41,6 +42,8 @@ export function checkAgainstForm(
   operation: Operation,
   form: FormVersion | undefined,
 ): RejectionReason | null {
+  // An edit that replaced itself would vanish from every screen.
+  if (operation.parents.includes(operation.opId)) return 'replaces_itself';
   if (!form) return 'unknown_form_version';
 
   const field = form.fields.find((candidate) => candidate.id === operation.fieldId);

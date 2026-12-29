@@ -8,8 +8,8 @@ This file replaces the original `plan-offline-sync.md`. Each stage may start in 
 
 | Stage | Status | Finished | Commit |
 |---|---|---|---|
-| 1. One record, end to end | Not started | | |
-| 2. Works with no signal | Not started | | |
+| 1. One record, end to end | Done | 30 Dec 2026 | `6d163fe` |
+| 2. Works with no signal | In progress | | |
 | 3. Two people, one answer | Not started | | |
 | 4. Try to break it | Not started | | |
 | 5. The form changes | Not started | | |
@@ -24,7 +24,17 @@ Statuses: Not started, In progress, Blocked, Done.
 
 Added at the end of each stage: changes from the plan, unfinished items and known risks.
 
-- None yet.
+**Owner's approvals for the overnight run (30 Dec 2026):** no waiting for approval of stage plans or the look, for Stages 1 to 5. Critical and high findings from the checkpoint review may be fixed. The design is open to change if the owner dislikes it.
+
+**Stage 1**
+- Live at https://driftsync.akshit-thaps.workers.dev. Every push to `main` tests, deploys and runs a smoke test there.
+- Cloudflare's rate-limit binding works on the free plan but is only approximate, so `CounterObject` replaced it.
+- `@cloudflare/vite-plugin` stays on version 1, because version 2 drops support for `wrangler.jsonc`. TypeScript stays on 6 until `typescript-eslint` supports 7.
+- Links and names are kept in `localStorage`, not IndexedDB, because screens need them before the database opens.
+
+**Stage 2**
+- Refused answers appear at project level, and can be removed from the list once dealt with.
+- The expired-project notice and data download (F2.8) are already built. Project expiry itself is still Stage 6.
 
 ## Definition of done
 
@@ -49,14 +59,14 @@ Before approving the next stage, try the **Explain it** questions without notes.
 
 **Tasks**
 
-- [ ] Make a visual prototype of the demo, record and failure lab screens, with invented data and no working logic. Save it in `docs/design/`, then **stop for the owner's approval of the look**.
-- [ ] Set up TypeScript, linting, tests, CI (lint, tests and build on every push) and automatic deployment from `main`.
-- [ ] Create projects with two secret links (F1.1, F1.3).
-- [ ] Add a fixed inspection form, a records list and a create screen. It is online only at this stage.
-- [ ] Store records as operations in the project's Durable Object from the start.
-- [ ] Turn the approved prototype into shared colours, type, spacing and components.
-- [ ] Add the health check and structured server logs (SPEC 8).
-- [ ] Limit project creation, and confirm whether the rate-limit binding works on the free plan.
+- [x] Make a visual prototype of the demo, record and failure lab screens, with invented data and no working logic. Save it in `docs/design/`, then **stop for the owner's approval of the look**.
+- [x] Set up TypeScript, linting, tests, CI (lint, tests and build on every push) and automatic deployment from `main`.
+- [x] Create projects with two secret links (F1.1, F1.3).
+- [x] Add a fixed inspection form, a records list and a create screen. It is online only at this stage.
+- [x] Store records as operations in the project's Durable Object from the start.
+- [x] Turn the approved prototype into shared colours, type, spacing and components.
+- [x] Add the health check and structured server logs (SPEC 8).
+- [x] Limit project creation, and confirm whether the rate-limit binding works on the free plan.
 
 **Tests:** valid, invalid and unauthorised API requests; duplicate operations; a browser test that creates a record and reads it from a second browser session.
 
@@ -74,11 +84,11 @@ Before approving the next stage, try the **Explain it** questions without notes.
 
 **Tasks**
 
-- [ ] Save operations and the sync queue in IndexedDB (F2.2, F2.3).
-- [ ] Write the sync core with storage, network, clock and randomness passed in.
-- [ ] Make the app installable and able to load offline (F2.1).
-- [ ] Add editing, sync statuses, retries with increasing delays, and the storage warning (F2.4 to F2.7).
-- [ ] Handle lost replies, partly rejected batches and multiple tabs (F3.1 to F3.4).
+- [x] Save operations and the sync queue in IndexedDB (F2.2, F2.3).
+- [x] Write the sync core with storage, network, clock and randomness passed in.
+- [x] Make the app installable and able to load offline (F2.1).
+- [x] Add editing, sync statuses, retries with increasing delays, and the storage warning (F2.4 to F2.7).
+- [x] Handle lost replies, partly rejected batches and multiple tabs (F3.1 to F3.4).
 
 **Tests:** the same storage tests against the in-memory and real stores; lost reply; one bad operation in a batch; two tabs saving together; a browser test that edits offline, reloads, reconnects and syncs.
 

@@ -1,14 +1,16 @@
 import { Link, NavLink } from 'react-router';
-import { useProject } from '../project-data';
+import { recordStatus, useProject } from '../project-data';
+import { SaveStatus } from './save-status';
 
-export function RecordList() {
-  const { membership, records } = useProject();
+export function RecordList({ isMainHeading }: { isMainHeading: boolean }) {
+  const Heading = isMainHeading ? 'h1' : 'h2';
+  const { connection, contents, membership, records } = useProject();
   const base = `/p/${membership.projectId}`;
 
   return (
     <nav className="record-list" aria-label="Inspections">
       <div className="record-list-head">
-        <h2>Inspections</h2>
+        <Heading>Inspections</Heading>
         <Link className="button" to={`${base}/new`}>
           New
         </Link>
@@ -21,7 +23,13 @@ export function RecordList() {
             <li key={record.recordId}>
               <NavLink to={`${base}/records/${record.recordId}`}>
                 <b>{record.title}</b>
-                <span>{record.missing.length > 0 ? 'Incomplete' : 'Complete'}</span>
+                <span className="row-status">
+                  <SaveStatus
+                    status={recordStatus(record.recordId, contents)}
+                    connection={connection}
+                  />
+                  {record.missing.length > 0 && 'Incomplete'}
+                </span>
               </NavLink>
             </li>
           ))}

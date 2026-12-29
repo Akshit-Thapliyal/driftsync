@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { UpdateNotice } from '../components/notices';
 import { listMemberships, saveMembership } from '../memberships';
 import { createProject, explain } from '../server-connection';
 
@@ -33,6 +34,7 @@ export function HomeScreen() {
 
   return (
     <main className="page home">
+      <UpdateNotice />
       <header className="home-lead">
         <h1>Change the form. Lose the signal. Keep every answer.</h1>
         <p>

@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router';
 import { Message } from './components/message';
+import { EditRecordScreen } from './screens/edit-record';
 import { HomeScreen } from './screens/home';
 import { NewRecordScreen } from './screens/new-record';
 import { ProjectLayout } from './screens/project-layout';
@@ -14,6 +15,7 @@ export function App() {
         <Route index element={<NoRecordChosen />} />
         <Route path="new" element={<NewRecordScreen />} />
         <Route path="records/:recordId" element={<RecordScreen />} />
+        <Route path="records/:recordId/edit" element={<EditRecordScreen />} />
         <Route path="share" element={<ShareScreen />} />
       </Route>
       <Route

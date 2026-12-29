@@ -221,9 +221,12 @@ docs/          decisions, bugs found, explanation notes
 
 | Store | Contents |
 |---|---|
-| `operations` | operation, sync state, rejection reason; indexed by record and sync state |
+| `operations` | operation and sync state; indexed by sync state |
 | `forms` | every published version |
-| `meta` | device ID, next sequence number, last position, token, display name |
+| `refused` | operations the server would not accept, with the reason |
+| `meta` | device ID, next sequence number, last position |
+
+Project links and the person's display name are in `localStorage`.
 
 ## 7. API
 
@@ -264,7 +267,7 @@ All bodies are JSON. Project routes need `Authorization: Bearer <token>`.
 
 Each stored operation costs about two row writes, one for the row and one for its unique index. That allows roughly 50,000 operations a day across all projects. Once the limit is reached the API fails until 00:00 UTC, but local work and the failure lab continue.
 
-**To confirm in Stage 1:** the docs do not say whether Cloudflare's rate-limit binding is on the free plan. If it is not, a small Durable Object will count project creations.
+**Limiting project creation:** Cloudflare's rate-limit binding is only approximate, so a small Durable Object counts exactly: 20 projects per address in 10 minutes and 500 a day overall.
 
 ## 9. Visual direction
 

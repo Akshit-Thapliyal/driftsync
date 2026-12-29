@@ -1,38 +1,93 @@
 import type { Field, FormVersion } from './form';
+import { compareText, distinctValues, findCurrent, sortHistory, type Edit } from './merge';
 import type { Answer, Operation } from './operation';
+
+export type FieldAnswer = {
+  field: Field;
+  status: 'empty' | 'answered' | 'conflict';
+  /** The settled answer. Always null during a conflict. */
+  value: Answer;
+  /** The edits nobody has replaced yet. More than one different value means a conflict. */
+  current: Edit[];
+  /** Every edit to this field, oldest first. */
+  history: Edit[];
+};
 
 export type InspectionRecord = {
   recordId: string;
   title: string;
-  answers: Map<string, Answer>;
+  answers: FieldAnswer[];
   missing: Field[];
+  conflicts: FieldAnswer[];
 };
 
-/** Turns a pile of operations into the records a person sees, newest record first. */
+/** Turns a pile of operations into the records a person sees, most recently edited first. */
 export function buildRecords(operations: Operation[], form: FormVersion): InspectionRecord[] {
-  const answersByRecord = new Map<string, Map<string, Answer>>();
-  for (const operation of operations) {
-    const answers = answersByRecord.get(operation.recordId) ?? new Map<string, Answer>();
-    answers.set(operation.fieldId, operation.value);
-    answersByRecord.set(operation.recordId, answers);
-  }
-
-  return [...answersByRecord]
-    .map(([recordId, answers]) => ({
-      recordId,
-      answers,
-      title: chooseTitle(answers, form),
-      missing: form.fields.filter(
-        (field) => field.required && (answers.get(field.id) ?? null) === null,
-      ),
+  return [...groupBy(operations, (operation) => operation.recordId)]
+    .map(([recordId, own]) => ({
+      record: buildRecord(recordId, own, form),
+      edited: lastSaved(own),
     }))
-    .reverse();
+    .sort(
+      (first, second) =>
+        compareText(second.edited, first.edited) ||
+        compareText(first.record.recordId, second.record.recordId),
+    )
+    .map(({ record }) => record);
 }
 
-function chooseTitle(answers: Map<string, Answer>, form: FormVersion): string {
-  const titleField = form.fields.find((field) => field.type === 'text');
-  const title = titleField && answers.get(titleField.id);
-  return title ? String(title) : 'Untitled inspection';
+function buildRecord(
+  recordId: string,
+  operations: Operation[],
+  form: FormVersion,
+): InspectionRecord {
+  const byField = groupBy(operations, (operation) => operation.fieldId);
+  const answers = form.fields.map((field) => answerField(field, byField.get(field.id) ?? []));
+
+  return {
+    recordId,
+    answers,
+    title: chooseTitle(answers),
+    missing: answers
+      .filter((answer) => answer.field.required && answer.status === 'empty')
+      .map((answer) => answer.field),
+    conflicts: answers.filter((answer) => answer.status === 'conflict'),
+  };
+}
+
+function answerField(field: Field, edits: Edit[]): FieldAnswer {
+  const current = findCurrent(edits);
+  const values = distinctValues(current);
+  const conflict = values.length > 1;
+  const value = conflict ? null : (values[0] ?? null);
+
+  return {
+    field,
+    value,
+    current,
+    history: sortHistory(edits),
+    status: conflict ? 'conflict' : value === null ? 'empty' : 'answered',
+  };
+}
+
+function chooseTitle(answers: FieldAnswer[]): string {
+  const answer = answers.find(({ field }) => field.type === 'text');
+  const values = answer ? distinctValues(answer.current).filter((value) => value !== null) : [];
+  return values.join(' / ') || 'Untitled inspection';
+}
+
+function lastSaved(operations: Operation[]): string {
+  return operations.reduce((last, { savedAt }) => (savedAt > last ? savedAt : last), '');
+}
+
+function groupBy<Item>(items: Item[], keyOf: (item: Item) => string): Map<string, Item[]> {
+  const groups = new Map<string, Item[]>();
+  for (const item of items) {
+    const group = groups.get(keyOf(item));
+    if (group) group.push(item);
+    else groups.set(keyOf(item), [item]);
+  }
+  return groups;
 }
 
 export function describeAnswer(value: Answer, field: Field): string {

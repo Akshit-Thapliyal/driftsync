@@ -1,25 +1,15 @@
 import { Link, useParams } from 'react-router';
-import { describeAnswer } from '../../core/records';
+import { AnswerRow } from '../components/answer-row';
 import { Message } from '../components/message';
 import { Status } from '../components/status';
 import { useProject } from '../project-data';
 
 export function RecordScreen() {
-  const { recordId } = useParams();
-  const { form, membership, records } = useProject();
+  const { recordId = '' } = useParams();
+  const { membership, records } = useProject();
   const record = records.find((candidate) => candidate.recordId === recordId);
   const base = `/p/${membership.projectId}`;
-
-  if (!record) {
-    return (
-      <Message
-        title="This inspection is not here"
-        link={{ to: base, label: 'See all inspections' }}
-      >
-        It may not have reached the server yet.
-      </Message>
-    );
-  }
+  if (!record) return <RecordNotHere />;
 
   return (
     <article>
@@ -28,29 +18,32 @@ export function RecordScreen() {
       </Link>
       <header className="detail-head">
         <h1>{record.title}</h1>
-        {record.missing.length > 0 && <Status tone="plain">Incomplete</Status>}
+        <div className="actions">
+          {record.missing.length > 0 && <Status tone="plain">Incomplete</Status>}
+          <Link className="button" to={`${base}/records/${recordId}/edit`}>
+            Edit
+          </Link>
+        </div>
       </header>
+
       <dl className="answers">
-        {form.fields.map((field) => {
-          const value = record.answers.get(field.id) ?? null;
-          return (
-            <div key={field.id}>
-              <dt>{field.label}</dt>
-              <dd>
-                <span className={value === null ? 'value empty' : 'value'}>
-                  {describeAnswer(value, field)}
-                </span>
-                {value === null ? (
-                  field.required && <Status tone="plain">Needed</Status>
-                ) : (
-                  <Status tone="synced">Synced</Status>
-                )}
-              </dd>
-            </div>
-          );
-        })}
+        {record.answers.map((answer) => (
+          <AnswerRow key={answer.field.id} answer={answer} />
+        ))}
       </dl>
     </article>
+  );
+}
+
+export function RecordNotHere() {
+  const { membership } = useProject();
+  return (
+    <Message
+      title="This inspection is not here"
+      link={{ to: `/p/${membership.projectId}`, label: 'See all inspections' }}
+    >
+      It may still be on the device where it was written.
+    </Message>
   );
 }
 

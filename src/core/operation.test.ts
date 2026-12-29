@@ -47,6 +47,11 @@ describe('checking an operation against its form', () => {
     expect(checkAgainstForm(operation({ fieldId, value }), form)).toBe('wrong_answer_type');
   });
 
+  it('refuses an edit that claims to replace itself', () => {
+    const strange = operation({ parents: ['device-aaaa:1'] });
+    expect(checkAgainstForm(strange, form)).toBe('replaces_itself');
+  });
+
   it('names an unknown field or form version', () => {
     expect(checkAgainstForm(operation({ fieldId: 'roof' }), form)).toBe('unknown_field');
     expect(checkAgainstForm(operation(), undefined)).toBe('unknown_form_version');

@@ -245,7 +245,7 @@
   border-bottom: 2px solid var(--ink);
 }
 
-.record-list-head h2 {
+.record-list-head :is(h1, h2) {
   font-size: var(--step-1);
 }
 
@@ -373,4 +373,62 @@
 
 .message h1 {
   font-size: var(--step-2);
+}
+
+.connection {
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--radius);
+  font-size: var(--small);
+}
+
+.connection.waiting {
+  background: var(--local);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.row-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  font-size: var(--small);
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 2px solid var(--ink);
+  background: var(--local-soft);
+}
+
+.notice.alarm {
+  background: var(--alarm-soft);
+}
+
+.notice p {
+  flex: 1 1 24rem;
+  max-width: 80ch;
+}
+
+.refused li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+}
+
+@media (max-width: 52rem) {
+  .bar {
+    padding: 0 1rem;
+  }
+
+  .bar .connection {
+    order: 1;
+    width: 100%;
+    margin-bottom: 0.6rem;
+  }
 }

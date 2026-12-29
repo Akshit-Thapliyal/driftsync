@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { Loading, Message } from '../components/message';
+import { Notices } from '../components/notices';
 import { RecordList } from '../components/record-list';
+import { ConnectionNote } from '../components/save-status';
 import {
   findMembership,
   readPerson,
@@ -9,8 +11,9 @@ import {
   savePerson,
   type Membership,
 } from '../memberships';
-import { ProjectContext, useServerProject } from '../project-data';
+import { ProjectContext, useProjectSession } from '../project-data';
 import { explain, readProject } from '../server-connection';
+import type { Connection } from '../session';
 
 /** Gets a visitor into a project: check the link, ask their name, then load the data. */
 export function ProjectLayout() {
@@ -115,7 +118,7 @@ function AskName({ project, onDone }: { project: string; onDone: (name: string) 
 }
 
 function OpenProject({ membership }: { membership: Membership }) {
-  const state = useServerProject(membership);
+  const { session, data, connection } = useProjectSession(membership);
   const base = `/p/${membership.projectId}`;
   const atList = useLocation().pathname.replace(/\/$/, '') === base;
 
@@ -126,6 +129,7 @@ function OpenProject({ membership }: { membership: Membership }) {
           DriftSync
         </Link>
         <p className="bar-project">{membership.name}</p>
+        {data && <ConnectionNote connection={connection} waiting={data.contents.waiting.size} />}
         <nav aria-label="Project">
           <NavLink to={base} end>
             Inspections
@@ -133,25 +137,39 @@ function OpenProject({ membership }: { membership: Membership }) {
           {membership.links && <NavLink to={`${base}/share`}>Links</NavLink>}
         </nav>
       </header>
-      {state.status === 'loading' && <Loading what="inspections" />}
-      {state.status === 'failed' && (
-        <Message
-          title="Could not load this project"
-          action={{ label: 'Try again', onClick: state.retry }}
-        >
-          {explain(state.error)}
-        </Message>
-      )}
-      {state.status === 'ready' && (
-        <ProjectContext value={state.data}>
-          <div className={atList ? 'workspace at-list' : 'workspace'}>
-            <RecordList />
-            <main className="detail">
+      {data ? (
+        <ProjectContext value={data}>
+          <Notices />
+          <main className={atList ? 'workspace at-list' : 'workspace'}>
+            <RecordList isMainHeading={atList} />
+            <div className="detail">
               <Outlet />
-            </main>
-          </div>
+            </div>
+          </main>
         </ProjectContext>
+      ) : (
+        <main>
+          <FirstLoad connection={connection} onRetry={() => void session?.syncNow()} />
+        </main>
       )}
     </div>
+  );
+}
+
+/** Shown until the form has reached this device once. After that the app works offline. */
+function FirstLoad({ connection, onRetry }: { connection: Connection; onRetry: () => void }) {
+  if (connection === 'checking' || connection === 'up-to-date')
+    return <Loading what="inspections" />;
+  if (connection === 'no-access') {
+    return (
+      <Message title="Could not open this project" link={{ to: '/', label: 'Go to the start' }}>
+        The link is wrong, or the project has expired.
+      </Message>
+    );
+  }
+  return (
+    <Message title="Connect once to begin" action={{ label: 'Try again', onClick: onRetry }}>
+      This browser does not have the form yet. After the first visit it works without a connection.
+    </Message>
   );
 }
