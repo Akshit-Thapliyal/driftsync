@@ -17,6 +17,7 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run check
+      - run: npm run simulate -- --runs 1000
       - run: npm run build
 
   browser:

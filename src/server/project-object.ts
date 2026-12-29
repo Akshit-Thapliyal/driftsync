@@ -1,9 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { ProjectSummary, Role, SyncRequest, SyncResponse } from '../core/api';
 import { firstFormFields } from '../core/form';
+import { receiveSync } from '../core/server-log';
 import type { CounterObject } from './counter-object';
 import { createLogStorage } from './log-storage';
-import { receiveSync } from './receive';
 
 const maxOperations = 20_000;
 

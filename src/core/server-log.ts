@@ -1,6 +1,16 @@
-import type { SyncRequest, SyncResponse, SyncResult } from '../core/api';
-import { checkAgainstForm, operationSchema, type Operation } from '../core/operation';
-import type { LogStorage } from './log-storage';
+import type { SyncRequest, SyncResponse, SyncResult } from './api';
+import type { FormVersion } from './form';
+import { checkAgainstForm, operationSchema, type Operation } from './operation';
+
+/** Where the server keeps one project's log. The real one uses SQLite, the simulator memory. */
+export type LogStorage = {
+  findOperation(opId: string): Operation | null;
+  addOperation(operation: Operation, receivedAt: string): void;
+  lastPosition(): number;
+  operationsAfter(position: number, limit: number): { position: number; operation: Operation }[];
+  formsAfter(version: number): FormVersion[];
+  addForm(form: FormVersion): void;
+};
 
 const operationsPerReply = 500;
 

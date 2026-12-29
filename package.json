@@ -15,7 +15,8 @@
     "test": "vitest run",
     "check": "npm run lint && npm run typecheck && npm test",
     "test:e2e": "playwright test",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "simulate": "tsx src/simulator/cli.ts"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible-mono": "^6.0.0",

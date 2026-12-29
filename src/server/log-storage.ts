@@ -1,10 +1,9 @@
 import type { FormVersion } from '../core/form';
 import { operationSchema, type Operation } from '../core/operation';
+import type { LogStorage } from '../core/server-log';
 
 /** Reads and writes one project's operation log and forms in SQLite. */
-export type LogStorage = ReturnType<typeof createLogStorage>;
-
-export function createLogStorage(sql: SqlStorage) {
+export function createLogStorage(sql: SqlStorage): LogStorage {
   return {
     findOperation(opId: string): Operation | null {
       const [row] = sql.exec<{ body: string }>('SELECT body FROM operations WHERE op_id = ?', opId);

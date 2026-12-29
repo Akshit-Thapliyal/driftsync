@@ -10,8 +10,8 @@ This file replaces the original `plan-offline-sync.md`. Each stage may start in 
 |---|---|---|---|
 | 1. One record, end to end | Done | 30 Dec 2026 | `6d163fe` |
 | 2. Works with no signal | Done | 30 Dec 2026 | `a1c3e68` |
-| 3. Two people, one answer | In progress | | |
-| 4. Try to break it | Not started | | |
+| 3. Two people, one answer | Done | 30 Dec 2026 | `8df2274` |
+| 4. Try to break it | In progress | | |
 | 5. The form changes | Not started | | |
 | Checkpoint review of sync and security | Not started | | |
 | 6. The showpiece | Not started | | |
@@ -38,6 +38,10 @@ Added at the end of each stage: changes from the plan, unfinished items and know
 
 **Stage 3**
 - Choosing between answers is limited to head office by the screens, not by the server. `docs/notes/stage-3.md` explains why.
+
+**Stage 4**
+- 10,000 schedules pass in about 9 seconds on the owner's PC. No real sync bug has been found by the simulator yet.
+- The server's sync logic moved to `src/core/server-log.ts` so the simulator runs the real code.
 
 ## Definition of done
 
@@ -129,11 +133,11 @@ Before approving the next stage, try the **Explain it** questions without notes.
 
 **Tasks**
 
-- [ ] Build the fake network and storage, seeded randomness and event schedule (F8.1, F8.2).
-- [ ] Add all faults except mid-run form changes, and check the six rules in SPEC 4.5.
-- [ ] Keep the checker's record of confirmed edits separate from the code being tested.
-- [ ] Add the three broken methods that need no form changes.
-- [ ] Run 1,000 schedules on each push and 10,000 nightly.
+- [x] Build the fake network and storage, seeded randomness and event schedule (F8.1, F8.2).
+- [x] Add all faults except mid-run form changes, and check the six rules in SPEC 4.5.
+- [x] Keep the checker's record of confirmed edits separate from the code being tested.
+- [x] Add the three broken methods that need no form changes.
+- [x] Run 1,000 schedules on each push and 10,000 nightly.
 
 **Tests:** the same seed gives the same trace; each broken method is caught by its expected check; each real bug gets a permanent test.
 

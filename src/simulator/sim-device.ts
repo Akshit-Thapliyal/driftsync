@@ -1,0 +1,198 @@
+import type { SyncRequest, SyncResponse } from '../core/api';
+import { createDevice, type AnswerChange } from '../core/device';
+import type { DeviceStore } from '../core/device-store';
+import type { Field } from '../core/form';
+import type { Answer } from '../core/operation';
+import type { FieldAnswer } from '../core/records';
+import { createMemoryStore } from './memory-store';
+import type { SyncMethod } from './methods';
+import type { Random } from './random';
+import type { Timetable } from './timetable';
+import type { TraceEvent } from './trace';
+import type { Witness } from './witness';
+
+const hour = 3_600_000;
+const names = ['Asha', 'Ravi', 'Meera', 'Dev'];
+const words = ['Lakeview', 'Harbour Mill', 'Old Post Office', 'Canal House', 'Meera Rao', 'Mira'];
+
+export type SimulatedDevice = ReturnType<typeof createSimulatedDevice>;
+
+/** A person with a device: they open, type, save, lose signal, and sometimes the app crashes. */
+export function createSimulatedDevice(tools: {
+  number: number;
+  method: SyncMethod;
+  random: Random;
+  time: Timetable;
+  witness: Witness;
+  send: (from: number, request: SyncRequest) => Promise<SyncResponse>;
+  trace: (event: Omit<TraceEvent, 'at'>) => void;
+  hasFaults: () => boolean;
+}) {
+  const { number, method, random, time, witness, send, trace, hasFaults } = tools;
+  const name = names[number] ?? `Person ${number}`;
+
+  let copies = 0;
+  /** Survives crashes, like a real disk. */
+  const disk = createMemoryStore(() => `device-${number}-${++copies}`);
+
+  let online = true;
+  let clockError = random.chance(0.5) ? random.between(-72 * hour, 72 * hour) : 0;
+  let app = startApp();
+
+  /** One run of the app, from opening it until it is closed or crashes. */
+  function startApp() {
+    const run = { alive: true, syncing: false };
+    const device = createDevice({
+      store: crashable(disk, run),
+      now: () => new Date(Date.UTC(2026, 11, 1) + time.now() + clockError),
+      send: (request) =>
+        online ? send(number, request) : Promise.reject(new Error('This device is offline.')),
+    });
+    return { run, device };
+  }
+
+  /** Lets the app die just before or just after anything it writes to disk. */
+  function crashable(store: DeviceStore, run: { alive: boolean }): DeviceStore {
+    async function step<Result>(work: () => Promise<Result>): Promise<Result> {
+      if (!run.alive) return neverFinishes();
+      if (hasFaults() && random.chance(0.01)) return crash(run, 'before saving');
+      const result = await work();
+      if (hasFaults() && random.chance(0.01)) return crash(run, 'just after saving');
+      return result;
+    }
+    return {
+      saveEdits: (edits) => step(() => store.saveEdits(edits)),
+      applyReply: (reply) => step(() => store.applyReply(reply)),
+      readWaiting: (limit) => (run.alive ? store.readWaiting(limit) : neverFinishes()),
+      readPlace: () => (run.alive ? store.readPlace() : neverFinishes()),
+      dismissRefused: store.dismissRefused,
+      readAll: store.readAll,
+    };
+  }
+
+  function crash(run: { alive: boolean }, when: string): Promise<never> {
+    run.alive = false;
+    trace({ place: number, kind: 'crashed', text: `App closes ${when}` });
+    time.after(random.between(500, 20_000), () => {
+      app = startApp();
+      trace({ place: number, kind: 'restarted', text: 'App opens again' });
+    });
+    return neverFinishes();
+  }
+
+  /** Opens an inspection, thinks for a while, then saves what they typed. */
+  async function edit(recordIds: string[]): Promise<void> {
+    const opened = app;
+    if (!opened.run.alive) return;
+
+    const contents = await disk.readAll();
+    const form = contents.forms.at(-1);
+    if (!form) return;
+
+    const recordId = random.pick(recordIds);
+    const record = method.view(contents.operations, form).find((one) => one.recordId === recordId);
+    const conflicts = record?.needsPerson ?? [];
+    const fields =
+      conflicts.length > 0 && random.chance(0.5)
+        ? [random.pick(conflicts).field]
+        : random.shuffle(form.fields).slice(0, random.between(1, 2));
+
+    const changes = fields.map((field) => changeAnswer(field, record?.answers));
+    const seen = new Map(
+      fields.map((field) => [
+        field.id,
+        new Set(
+          contents.operations
+            .filter((one) => one.recordId === recordId && one.fieldId === field.id)
+            .map((one) => one.opId),
+        ),
+      ]),
+    );
+
+    time.after(random.between(0, 30_000), () => {
+      if (!opened.run.alive) return; // The app closed before they pressed save.
+      void save({ recordId, formVersion: form.version, author: name, changes });
+    });
+
+    async function save(details: Parameters<typeof opened.device.save>[0]) {
+      const before = await disk.readAll();
+      const known = new Set(before.operations.map((operation) => operation.opId));
+      void opened.device.save(details).then((operations) => {
+        for (const { opId } of operations) witness.shownAsSaved.add(opId);
+      });
+      // Look at the disk itself, because the app may have crashed right after writing.
+      for (let turn = 0; turn < 10; turn++) await undefined;
+      const added = (await disk.readAll()).operations.filter(({ opId }) => !known.has(opId));
+      if (added.length === 0) return;
+      witness.write(number, added, seen);
+      const what = added.map(({ fieldId, value }) => `${fieldId} = ${value ?? 'cleared'}`);
+      trace({
+        place: number,
+        kind: 'saved',
+        text: what.join(', '),
+        opIds: added.map(({ opId }) => opId),
+      });
+    }
+  }
+
+  function changeAnswer(field: Field, answers: FieldAnswer[] | undefined): AnswerChange {
+    const current = answers?.find((answer) => answer.field.id === field.id)?.current ?? [];
+    return { fieldId: field.id, value: makeUp(field), parents: current.map((one) => one.opId) };
+  }
+
+  function makeUp(field: Field): Answer {
+    if (random.chance(0.08)) return null;
+    switch (field.type) {
+      case 'text':
+        return random.pick(words);
+      case 'number':
+        return random.between(1, 9);
+      case 'date':
+        return `2026-12-0${random.between(1, 9)}`;
+      case 'choice':
+        return random.pick(field.choices).id;
+    }
+  }
+
+  async function sync(): Promise<void> {
+    const { run, device } = app;
+    if (!run.alive || run.syncing) return;
+    run.syncing = true;
+    try {
+      await device.sync();
+    } catch {
+      // Expected when messages are lost. The next sync picks up where this one stopped.
+    }
+    run.syncing = false;
+    const { operations, waiting } = await disk.readAll();
+    for (const { opId } of operations) if (!waiting.has(opId)) witness.shownAsSynced.add(opId);
+  }
+
+  return {
+    disk,
+    edit,
+    sync,
+
+    toggleConnection(): void {
+      online = !online;
+      const text = online ? 'Back online' : 'Loses signal';
+      trace({ place: number, kind: online ? 'came-online' : 'went-offline', text });
+    },
+
+    changeClock(): void {
+      clockError = random.between(-72 * hour, 72 * hour);
+      const hours = Math.round(clockError / hour);
+      trace({ place: number, kind: 'clock-changed', text: `Clock is wrong by ${hours} h` });
+    },
+
+    reconnect(): void {
+      if (!online) trace({ place: number, kind: 'came-online', text: 'Back online' });
+      online = true;
+    },
+  };
+}
+
+/** What waiting on a crashed app looks like: no result and no error, ever. */
+function neverFinishes(): Promise<never> {
+  return new Promise(() => undefined);
+}

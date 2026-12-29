@@ -1,0 +1,20 @@
+name: Nightly simulation
+
+on:
+  schedule:
+    - cron: '30 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      # Each night uses new seeds, so coverage keeps growing.
+      - run: npm run simulate -- --runs 10000 --start $((GITHUB_RUN_NUMBER * 10000))
