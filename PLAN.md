@@ -12,8 +12,8 @@ This file replaces the original `plan-offline-sync.md`. Each stage may start in 
 | 2. Works with no signal | Done | 30 Dec 2026 | `a1c3e68` |
 | 3. Two people, one answer | Done | 30 Dec 2026 | `8df2274` |
 | 4. Try to break it | Done | 30 Dec 2026 | `e68dd27` |
-| 5. The form changes | In progress | | |
-| Checkpoint review of sync and security | Not started | | |
+| 5. The form changes | Done | 30 Dec 2026 | `8376943` |
+| Checkpoint review of sync and security | Done, 12 findings to decide | 30 Dec 2026 | See `docs/review.md` |
 | 6. The showpiece | Not started | | |
 | 7. Polish and proof | Not started | | |
 | Final review and release | Not started | | |
@@ -46,7 +46,12 @@ Added at the end of each stage: changes from the plan, unfinished items and know
 **Stage 5**
 - Unpublished form changes are kept in `localStorage`, so a refresh or a lost race does not lose them.
 - Every text answer now uses a box that grows, because questions added later have no special names like *Notes*.
+- The first deployment of this stage failed its live test, probably because Cloudflare was still switching versions. That was not proven. The pipeline now waits for five good answers in a row and keeps a trace on failure.
 - Not planned, so not built: reordering questions, or changing whether an existing question is needed.
+
+**Checkpoint review**
+- No critical findings. Both high findings are fixed, each with a failing test first. The other 12 are in `docs/review.md`, waiting for the owner.
+- Suggested before Stage 6: findings 3 to 8. The failure lab will show the simulator to visitors, so finding 7 matters most there.
 
 ## Definition of done
 

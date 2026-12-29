@@ -54,6 +54,69 @@ test('two offline edits to one answer become a conflict that head office settles
   await expectNoSidewaysScroll(asha);
 });
 
+test('a decision does not replace an answer that arrived while it was being typed', async ({
+  page: office,
+  browser,
+}) => {
+  const links = await createProject(office);
+  const inspectors: Page[] = [];
+  for (const name of ['Asha', 'Ravi', 'Dev']) {
+    const inspector = await (await browser.newContext()).newPage();
+    await openLink(inspector, links.field, name);
+    inspectors.push(inspector);
+  }
+  const [asha, ravi, dev] = inspectors as [Page, Page, Page];
+
+  await asha.getByRole('link', { name: 'New', exact: true }).click();
+  await asha.getByLabel('Site (needed)').fill('Lakeview School');
+  await asha.getByLabel('Site contact').fill('M. Rao');
+  await saveAndSend(asha, 'Save inspection');
+  // All three open the same answer before any of them changes it.
+  for (const inspector of inspectors) {
+    await inspector.reload();
+    await inspector.getByRole('link', { name: 'Inspections', exact: true }).first().click();
+    await inspector.getByRole('link', { name: /Lakeview School/ }).click();
+    await inspector.getByRole('link', { name: 'Edit' }).click();
+  }
+  for (const [inspector, contact] of [
+    [asha, 'Meera Rao'],
+    [ravi, 'Mira Rao'],
+  ] as const) {
+    await inspector.getByLabel('Site contact').fill(contact);
+    await saveAndSend(inspector, 'Save changes');
+  }
+
+  await office.reload();
+  await office.getByRole('link', { name: /^Review/ }).click();
+  await office.getByRole('button', { name: 'Enter a different answer' }).click();
+  await office.getByRole('textbox', { name: 'Site contact' }).fill('Meera R. Rao');
+
+  await dev.getByLabel('Site contact').fill('Call Dev first');
+  await saveAndSend(dev, 'Save changes');
+  // Stands in for the next background check.
+  await office.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(office.getByText(/Call Dev first/).first()).toBeVisible();
+  await office.getByRole('button', { name: 'Use this answer' }).click();
+
+  // The conflict comes back, with the answer head office had not seen.
+  await expect(office.getByRole('button', { name: /^Call Dev first Dev/ })).toBeVisible();
+  await expect(office.getByRole('button', { name: /^Meera R. Rao Head office/ })).toBeVisible();
+  await expect(office.getByRole('button', { name: /^Mira Rao/ })).toHaveCount(0);
+  await office.getByRole('button', { name: /^Call Dev first Dev/ }).click();
+  await expect(office.getByRole('heading', { name: 'Nothing to review' })).toBeVisible();
+});
+
+/** Waits for the server to accept the save itself, rather than for words on the screen. */
+async function saveAndSend(page: Page, button: string) {
+  const sent = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/sync') &&
+      (response.request().postData() ?? '').includes('"savedAt"'),
+  );
+  await page.getByRole('button', { name: button }).click();
+  expect((await sent).status()).toBe(200);
+}
+
 async function editContact(page: Page, contact: string) {
   await page.getByRole('link', { name: 'Edit' }).click();
   await page.getByLabel('Site contact').fill(contact);

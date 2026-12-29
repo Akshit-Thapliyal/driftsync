@@ -91,6 +91,30 @@ describe.each<[string, () => Promise<DeviceStore>]>([
     const [next] = await store.saveEdits([newEdit()]);
     expect(next?.opId).toBe('device-2aaa:1');
   });
+
+  it('can still save after a copy of this device used the next ID', async () => {
+    const store = await open();
+    await store.saveEdits([newEdit()]);
+    const theirs = operation('device-1aaa:2', { value: 'Theirs' });
+    await store.applyReply({
+      ...emptyReply,
+      results: [{ opId: 'device-1aaa:1', outcome: 'accepted' }],
+      operations: [theirs],
+    });
+
+    const [mine] = await store.saveEdits([newEdit({ value: 'Mine' })]);
+    expect(mine?.opId).toBe('device-2aaa:1');
+    const { operations } = await store.readAll();
+    expect(operations).toContainEqual(theirs);
+    expect(operations).toContainEqual(mine);
+  });
+
+  it('keeps its device ID when its own edits come back', async () => {
+    const store = await open();
+    const saved = await store.saveEdits([newEdit()]);
+    await store.applyReply({ ...emptyReply, operations: saved });
+    expect((await store.saveEdits([newEdit()]))[0]?.opId).toBe('device-1aaa:2');
+  });
 });
 
 it('gives two tabs on one device different IDs', async () => {

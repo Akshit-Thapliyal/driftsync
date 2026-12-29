@@ -100,7 +100,9 @@ export async function openBrowserStore(
         operations,
         [...reply.results, ...reply.operations].map((item) => item.opId),
       );
-      const plan = planReply(reply, (opId) => local.get(opId));
+      const identity = await meta.get('identity');
+      const deviceId = identity?.key === 'identity' ? identity.deviceId : undefined;
+      const plan = planReply(reply, deviceId, (opId) => local.get(opId));
       const place = await meta.get('place');
       const position = place?.key === 'place' ? place.position : 0;
 

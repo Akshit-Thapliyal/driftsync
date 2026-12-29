@@ -18,12 +18,20 @@ export function createMemoryStore(newDeviceId: () => string): DeviceStore {
 
   return {
     async saveEdits(edits) {
-      return edits.map((edit) => {
-        const operation = { ...edit, opId: `${identity.deviceId}:${identity.nextSequence++}` };
+      const { deviceId, nextSequence } = identity;
+      const saved = edits.map((edit, index) => ({
+        ...edit,
+        opId: `${deviceId}:${nextSequence + index}`,
+      }));
+      // IndexedDB refuses to overwrite an edit, so this must too.
+      if (saved.some(({ opId }) => operations.has(opId))) throw new Error('ID already in use.');
+
+      for (const operation of saved) {
         operations.set(operation.opId, operation);
         waiting.add(operation.opId);
-        return operation;
-      });
+      }
+      identity = { deviceId, nextSequence: nextSequence + edits.length };
+      return saved;
     },
 
     async readWaiting(limit) {
@@ -38,7 +46,7 @@ export function createMemoryStore(newDeviceId: () => string): DeviceStore {
     },
 
     async applyReply(reply) {
-      const plan = planReply(reply, (opId) => operations.get(opId));
+      const plan = planReply(reply, identity.deviceId, (opId) => operations.get(opId));
       for (const { operation } of plan.refused) {
         operations.delete(operation.opId);
         waiting.delete(operation.opId);

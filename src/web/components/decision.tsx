@@ -11,13 +11,16 @@ import { FieldInput, textToAnswer } from './field-input';
 /** Lets a person settle a field. Their choice is saved as a normal edit that has seen every side. */
 export function Decision({ recordId, answer }: { recordId: string; answer: FieldAnswer }) {
   const { form, session } = useProject();
-  const { field, current } = answer;
+  // Frozen while the person types, like the inspection form. If another answer arrives meanwhile,
+  // they have not taken it into account, so their decision must not replace it.
+  const [typing, setTyping] = useState(() =>
+    hasSomethingToPick(answer) ? null : { text: '', answer, form },
+  );
+  const seen = typing ?? { answer, form };
+  const { field, current } = seen.answer;
   const unplaced = current.filter((effect) => effect.placement === 'review');
   const placed = current.filter((effect) => effect.placement === 'placed');
   const values = [...new Set(placed.map((effect) => effect.value))];
-
-  // With nothing ready to pick, the person has to enter something, so open that straight away.
-  const [text, setText] = useState<string | null>(values.length === 0 ? '' : null);
   const [problem, setProblem] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -27,10 +30,11 @@ export function Decision({ recordId, answer }: { recordId: string; answer: Field
     try {
       await session.save({
         recordId,
-        formVersion: form.version,
+        formVersion: seen.form.version,
         author: readPerson(),
         changes: [{ fieldId: field.id, value, parents: current.map((effect) => effect.opId) }],
       });
+      setTyping(null);
     } catch (error) {
       setProblem(explain(error));
     }
@@ -38,7 +42,7 @@ export function Decision({ recordId, answer }: { recordId: string; answer: Field
   }
 
   function chooseTyped() {
-    const result = textToAnswer(text ?? '', field);
+    const result = textToAnswer(typing?.text ?? '', field);
     if ('problem' in result) setProblem(result.problem);
     else if (result.value === null) setProblem('Enter an answer, or choose “Leave blank”.');
     else void choose(result.value);
@@ -72,13 +76,21 @@ export function Decision({ recordId, answer }: { recordId: string; answer: Field
           </button>
         ))}
       </div>
-      {text === null ? (
-        <button className="link-button" type="button" onClick={() => setText('')}>
+      {typing === null ? (
+        <button
+          className="link-button"
+          type="button"
+          onClick={() => setTyping({ text: '', answer, form })}
+        >
           Enter a different answer
         </button>
       ) : (
         <div className="decision-other">
-          <FieldInput field={{ ...field, required: false }} text={text} onChange={setText} />
+          <FieldInput
+            field={{ ...field, required: false }}
+            text={typing.text}
+            onChange={(text) => setTyping({ ...typing, text })}
+          />
           <div className="actions">
             <button className="button" type="button" disabled={saving} onClick={chooseTyped}>
               Use this answer
@@ -101,6 +113,11 @@ export function Decision({ recordId, answer }: { recordId: string; answer: Field
       </p>
     </section>
   );
+}
+
+/** If not, the person has to enter an answer, so the box for that opens straight away. */
+function hasSomethingToPick({ current }: FieldAnswer): boolean {
+  return current.some((effect) => effect.placement === 'placed');
 }
 
 function describeSource({ author, formVersion, savedAt }: Effect): string {

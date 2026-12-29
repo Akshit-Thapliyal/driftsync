@@ -28,7 +28,7 @@ Every choice comes from one random generator started with the seed. Time is a so
 - **Real:** `device.ts`, `merge.ts`, `records.ts` and `server-log.ts`, the same files the app and server run.
 - **Fake:** the network, the clock, both storage layers and the people.
 
-The fake storage passes the same tests as IndexedDB and SQLite, so it behaves like them.
+The fake storage passes the same tests as IndexedDB and SQLite. That is only as good as those tests: the checkpoint review found a case they missed, which is now one of them.
 
 ## Why the checker keeps its own notes
 
@@ -53,6 +53,8 @@ These were measured during Stage 4. `stage-5.md` has newer numbers, all from the
 
 ## What it cannot find
 
+- A wrong value. The rules check that each edit is still visible, not that its translated value or status is right. Swapping first and last names passes. Unit tests catch that instead. This is finding 7 in `docs/review.md`
+- Mistakes in how the real screens record `parents`, because simulated people do that themselves
 - Bugs in real IndexedDB, browsers or Cloudflare
 - A crash in the middle of a transaction, because it assumes transactions are all or nothing
 - Mistakes in the screens, which browser tests cover

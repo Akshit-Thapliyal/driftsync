@@ -45,10 +45,12 @@ export type ReplyPlan = {
 /** `findLocal` returns what this device already holds under an operation ID. */
 export function planReply(
   reply: SyncResponse,
+  deviceId: string | undefined,
   findLocal: (opId: string) => Operation | undefined,
 ): ReplyPlan {
   const synced = new Map<string, Operation>();
   const refused = new Map<string, RefusedOperation>();
+  let copyFound = false;
 
   for (const { opId, outcome, reason = 'unknown' } of reply.results) {
     const operation = findLocal(opId);
@@ -62,13 +64,16 @@ export function planReply(
     if (local && !refused.has(operation.opId) && !sameEdit(local, operation)) {
       refused.set(operation.opId, { operation: local, reason: 'id_already_used' });
     }
+    // An edit with our ID that we never made. Our next edits would reuse its numbers.
+    if (!local && deviceIdOf(operation) === deviceId) copyFound = true;
     synced.set(operation.opId, operation);
   }
 
   return {
     synced: [...synced.values()],
     refused: [...refused.values()],
-    needsNewDeviceId: [...refused.values()].some(({ reason }) => reason === 'id_already_used'),
+    needsNewDeviceId:
+      copyFound || [...refused.values()].some(({ reason }) => reason === 'id_already_used'),
   };
 }
 
@@ -79,6 +84,10 @@ function sameEdit(first: Operation, second: Operation): boolean {
     first.value === second.value &&
     first.savedAt === second.savedAt
   );
+}
+
+function deviceIdOf(operation: Operation): string | undefined {
+  return operation.opId.split(':')[0];
 }
 
 export function sequenceOf(operation: Operation): number {
