@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, types and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: browser-test-results, path: test-results }
+
+  deploy:
+    name: Deploy and smoke test
+    needs: [check, browser]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # Two quick pushes must not deploy out of order.
+    concurrency: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_OUTPUT_FILE_PATH: deploy-output.ndjson
+        run: npx wrangler deploy --var "COMMIT:$GITHUB_SHA"
+      - name: Find the live address
+        run: |
+          url=$(jq -r 'select(.type == "deploy") | .targets[0]' deploy-output.ndjson)
+          echo "BASE_URL=$url" >> "$GITHUB_ENV"
+          echo "Live at $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Wait until this commit is live
+        run: |
+          for attempt in $(seq 1 30); do
+            curl -fsS "$BASE_URL/api/health" | grep -q "$GITHUB_SHA" && exit 0
+            sleep 4
+          done
+          echo "The new version did not become healthy." && exit 1
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test first-record --project=desktop
