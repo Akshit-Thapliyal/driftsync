@@ -16,6 +16,7 @@ const maxOperations = 20_000;
 export type Env = {
   PROJECTS: DurableObjectNamespace<ProjectObject>;
   COUNTERS: DurableObjectNamespace<CounterObject>;
+  ASSETS: Fetcher;
   COMMIT: string;
 };
 

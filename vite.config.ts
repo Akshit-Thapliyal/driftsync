@@ -4,6 +4,8 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // Small fonts built into the CSS would be blocked by the rules in public/_headers.
+  build: { assetsInlineLimit: 0 },
   plugins: [
     react(),
     cloudflare(),

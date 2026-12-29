@@ -15,5 +15,7 @@ Each entry says how the bug was found, what caused it and how it was fixed.
 | 8 | Failed live test after a deployment | A visitor whose script could not load saw a blank page | Nothing was on the page until the script ran | The page starts with a message saying how to recover |
 | 9 | Checkpoint review | A device could become unable to save anything | Another copy of it had already used its next ID | It takes a new device ID when it sees an edit it did not make under its own ID |
 | 10 | Checkpoint review | A head-office decision replaced an answer that arrived while it was being typed | The decision used what was on screen at the click, not when typing started | The view is frozen when typing starts |
+| 11 | Trace from a failed live test | During a deployment, a missing script came back as a web page with status 200. The offline cache could have stored it as the script and kept the app broken until the next release | Every unknown address returned the app's page | Missing files are now a 404. Only links into the app return the page |
+| 12 | The same trace | Three small font files were blocked by the app's own security rules | The build tool put them inside the CSS | They stay separate files |
 
 Numbers 4 and 5 were weaknesses in the simulator, not the app. They are listed because a test that rarely catches a bug is almost as misleading as one that never does.

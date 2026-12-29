@@ -46,7 +46,7 @@ Added at the end of each stage: changes from the plan, unfinished items and know
 **Stage 5**
 - Unpublished form changes are kept in `localStorage`, so a refresh or a lost race does not lose them.
 - Every text answer now uses a box that grows, because questions added later have no special names like *Notes*.
-- The first deployment of this stage failed its live test, probably because Cloudflare was still switching versions. That was not proven. The pipeline now waits for five good answers in a row and keeps a trace on failure.
+- The first deployment of this stage failed its live test, because Cloudflare was still switching versions. A trace from a later failure proved it: the same script address gave the script, then a web page. The pipeline now waits for 20 good answers in a row. A new visitor in that minute may see a message asking them to reload.
 - Not planned, so not built: reordering questions, or changing whether an existing question is needed.
 
 **Checkpoint review**

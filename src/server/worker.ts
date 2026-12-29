@@ -84,10 +84,21 @@ function findRoute(request: Request): { route: string; answer: Handler } {
     };
   }
 
+  // Links such as /p/abc/review are screens in the app. A missing file must stay an error,
+  // because a browser could store the page for later as if it were the script it asked for.
+  const isFile = /\.[^/]*$/.test(pathname);
+  if (method === 'GET' && !pathname.startsWith('/api/') && !isFile) {
+    return { route: 'GET app', answer: openApp };
+  }
+
   return {
     route: 'unknown',
     answer: () => Promise.reject(new RequestProblem(404, 'not_found', 'There is nothing here.')),
   };
+}
+
+function openApp(request: Request, env: Env): Promise<Response> {
+  return env.ASSETS.fetch(new URL('/', request.url));
 }
 
 async function checkHealth(_request: Request, env: Env): Promise<Response> {

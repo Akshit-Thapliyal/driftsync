@@ -59,11 +59,11 @@ jobs:
           echo "Live at $url" >> "$GITHUB_STEP_SUMMARY"
       - name: Wait until this commit is live
         run: |
-          # Servers switch over one by one, so ask for several good answers in a row.
-          # A script that is missing comes back as a web page, not as an error.
+          # Servers switch over one by one, and for a while the same address can give both old and
+          # new answers. Ask until 20 answers in a row are good, which takes at least 40 seconds.
           script=$(grep -oE '/assets/index-[^"]+\.js' dist/client/index.html)
           good=0
-          for attempt in $(seq 1 60); do
+          for attempt in $(seq 1 120); do
             if curl -fsS -m 10 "$BASE_URL/api/health" | grep -q "$GITHUB_SHA" &&
               curl -fsS -m 10 "$BASE_URL/" | grep -q "$script" &&
               curl -fsSI -m 10 "$BASE_URL$script" | grep -qi 'content-type:.*javascript'; then
@@ -71,7 +71,7 @@ jobs:
             else
               good=0
             fi
-            [ "$good" -ge 5 ] && exit 0
+            [ "$good" -ge 20 ] && exit 0
             sleep 2
           done
           echo "The new version did not become healthy." && exit 1
