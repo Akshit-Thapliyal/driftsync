@@ -9,8 +9,8 @@ This file replaces the original `plan-offline-sync.md`. Each stage may start in 
 | Stage | Status | Finished | Commit |
 |---|---|---|---|
 | 1. One record, end to end | Done | 30 Dec 2026 | `6d163fe` |
-| 2. Works with no signal | In progress | | |
-| 3. Two people, one answer | Not started | | |
+| 2. Works with no signal | Done | 30 Dec 2026 | `a1c3e68` |
+| 3. Two people, one answer | In progress | | |
 | 4. Try to break it | Not started | | |
 | 5. The form changes | Not started | | |
 | Checkpoint review of sync and security | Not started | | |
@@ -35,6 +35,9 @@ Added at the end of each stage: changes from the plan, unfinished items and know
 **Stage 2**
 - Refused answers appear at project level, and can be removed from the list once dealt with.
 - The expired-project notice and data download (F2.8) are already built. Project expiry itself is still Stage 6.
+
+**Stage 3**
+- Choosing between answers is limited to head office by the screens, not by the server. `docs/notes/stage-3.md` explains why.
 
 ## Definition of done
 
@@ -106,9 +109,9 @@ Before approving the next stage, try the **Explain it** questions without notes.
 
 **Tasks**
 
-- [ ] Track `parents` and write the merge rules (F4.1 to F4.3, F3.5).
-- [ ] Add the review inbox and the choice between values (F4.4, F4.5, F6.1).
-- [ ] Add the history strip to each answer.
+- [x] Track `parents` and write the merge rules (F4.1 to F4.3, F3.5).
+- [x] Add the review inbox and the choice between values (F4.4, F4.5, F6.1).
+- [x] Add the history strip to each answer.
 
 **Tests:** different fields; same value; three-way conflict; late edit after a decision; wrong clocks; every arrival order of a small set of operations gives the same result.
 

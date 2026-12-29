@@ -28,7 +28,7 @@ export function RecordScreen() {
 
       <dl className="answers">
         {record.answers.map((answer) => (
-          <AnswerRow key={answer.field.id} answer={answer} />
+          <AnswerRow key={answer.field.id} recordId={recordId} answer={answer} />
         ))}
       </dl>
     </article>

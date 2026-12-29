@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router';
 import { recordStatus, useProject } from '../project-data';
 import { SaveStatus } from './save-status';
+import { Status } from './status';
 
 export function RecordList({ isMainHeading }: { isMainHeading: boolean }) {
   const Heading = isMainHeading ? 'h1' : 'h2';
@@ -28,6 +29,7 @@ export function RecordList({ isMainHeading }: { isMainHeading: boolean }) {
                     status={recordStatus(record.recordId, contents)}
                     connection={connection}
                   />
+                  {record.needsPerson.length > 0 && <Status tone="alarm">Answers differ</Status>}
                   {record.missing.length > 0 && 'Incomplete'}
                 </span>
               </NavLink>

@@ -25,6 +25,8 @@ export function RecordForm(props: Props) {
   const [saveProblem, setSaveProblem] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const unsettled = answers.filter((answer) => answer.status === 'conflict');
+
   function startOf(fieldId: string) {
     return answers.find((answer) => answer.field.id === fieldId);
   }
@@ -78,6 +80,12 @@ export function RecordForm(props: Props) {
             onChange={(text) => setTexts((current) => ({ ...current, [field.id]: text }))}
           />
         ))}
+      {unsettled.length > 0 && (
+        <p className="soft">
+          Not shown here: {unsettled.map(({ field }) => field.label).join(', ')}. Two people
+          answered differently, so that has to be settled first.
+        </p>
+      )}
       <div className="actions">
         <button className="button" type="submit" disabled={saving}>
           {saving ? 'Saving…' : props.saveLabel}

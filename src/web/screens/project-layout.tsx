@@ -120,6 +120,7 @@ function AskName({ project, onDone }: { project: string; onDone: (name: string) 
 function OpenProject({ membership }: { membership: Membership }) {
   const { session, data, connection } = useProjectSession(membership);
   const base = `/p/${membership.projectId}`;
+  const toReview = data?.records.reduce((sum, record) => sum + record.needsPerson.length, 0) ?? 0;
   const atList = useLocation().pathname.replace(/\/$/, '') === base;
 
   return (
@@ -134,6 +135,11 @@ function OpenProject({ membership }: { membership: Membership }) {
           <NavLink to={base} end>
             Inspections
           </NavLink>
+          {membership.role === 'head-office' && (
+            <NavLink to={`${base}/review`}>
+              Review{toReview > 0 && <span className="count">{toReview}</span>}
+            </NavLink>
+          )}
           {membership.links && <NavLink to={`${base}/share`}>Links</NavLink>}
         </nav>
       </header>

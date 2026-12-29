@@ -18,7 +18,8 @@ export type InspectionRecord = {
   title: string;
   answers: FieldAnswer[];
   missing: Field[];
-  conflicts: FieldAnswer[];
+  /** Answers that a person has to settle, because the app will not guess. */
+  needsPerson: FieldAnswer[];
 };
 
 /** Turns a pile of operations into the records a person sees, most recently edited first. */
@@ -51,7 +52,7 @@ function buildRecord(
     missing: answers
       .filter((answer) => answer.field.required && answer.status === 'empty')
       .map((answer) => answer.field),
-    conflicts: answers.filter((answer) => answer.status === 'conflict'),
+    needsPerson: answers.filter((answer) => answer.status === 'conflict'),
   };
 }
 

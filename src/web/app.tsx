@@ -5,6 +5,7 @@ import { HomeScreen } from './screens/home';
 import { NewRecordScreen } from './screens/new-record';
 import { ProjectLayout } from './screens/project-layout';
 import { NoRecordChosen, RecordScreen } from './screens/record';
+import { ReviewScreen } from './screens/review';
 import { ShareScreen } from './screens/share';
 
 export function App() {
@@ -16,6 +17,7 @@ export function App() {
         <Route path="new" element={<NewRecordScreen />} />
         <Route path="records/:recordId" element={<RecordScreen />} />
         <Route path="records/:recordId/edit" element={<EditRecordScreen />} />
+        <Route path="review" element={<ReviewScreen />} />
         <Route path="share" element={<ShareScreen />} />
       </Route>
       <Route
