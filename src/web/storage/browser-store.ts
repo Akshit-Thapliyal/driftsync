@@ -128,7 +128,11 @@ export async function openBrowserStore(
           operations.put({ opId: operation.opId, state: 'synced', operation }),
         ),
         ...reply.forms.map((form) => tx.objectStore('forms').put(form)),
-        plan.needsNewDeviceId ? meta.delete('identity') : undefined,
+        // Keeps counting, because waiting edits are sent in number order and an edit must never
+        // arrive before the one it was built on.
+        plan.needsNewDeviceId && identity?.key === 'identity'
+          ? meta.put({ ...identity, deviceId: newDeviceId() })
+          : undefined,
         // Another tab may already be further along, so never move backwards.
         meta.put({ key: 'place', position: Math.max(position, reply.nextPosition) }),
         tx.done,

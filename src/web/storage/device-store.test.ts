@@ -89,7 +89,7 @@ describe.each<[string, () => Promise<DeviceStore>]>([
     expect(contents.operations).toEqual([theirs]);
     expect(contents.refused).toEqual([{ operation: mine, reason: 'id_already_used' }]);
     const [next] = await store.saveEdits([newEdit()]);
-    expect(next?.opId).toBe('device-2aaa:1');
+    expect(next?.opId).toBe('device-2aaa:2');
   });
 
   it('can still save after a copy of this device used the next ID', async () => {
@@ -103,10 +103,22 @@ describe.each<[string, () => Promise<DeviceStore>]>([
     });
 
     const [mine] = await store.saveEdits([newEdit({ value: 'Mine' })]);
-    expect(mine?.opId).toBe('device-2aaa:1');
+    expect(mine?.opId).toBe('device-2aaa:2');
     const { operations } = await store.readAll();
     expect(operations).toContainEqual(theirs);
     expect(operations).toContainEqual(mine);
+  });
+
+  it('sends edits in the order they were made, even after taking a new device ID', async () => {
+    const store = await open();
+    await store.saveEdits([newEdit({ value: 'First' }), newEdit({ value: 'Second' })]);
+    const theirs = operation('device-1aaa:1', { value: 'Theirs' });
+    await store.applyReply({ ...emptyReply, operations: [theirs] });
+    await store.saveEdits([newEdit({ value: 'Third', parents: ['device-1aaa:2'] })]);
+
+    const waiting = await store.readWaiting(10);
+    expect(waiting.map(({ value }) => value)).toEqual(['Second', 'Third']);
+    expect(waiting.map(({ opId }) => opId)).toEqual(['device-1aaa:2', 'device-2aaa:3']);
   });
 
   it('corrects waiting and later edits that were built on a refused one', async () => {

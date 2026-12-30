@@ -82,7 +82,7 @@ DriftSync is an inspection app that works offline, even when the form changes wh
 
 - F8.1 One command runs a chosen number of schedules and prints a seed for any failure.
 - F8.2 The same seed and code version always produce the same event trace.
-- F8.3 Faults cover offline periods, lost requests, lost replies, duplicates, delays, reordering, crashes before and after saving, server restarts, wrong clocks and forms published mid-run.
+- F8.3 Faults cover offline periods, lost requests, lost replies, duplicates, delays, reordering, crashes before and after saving, server restarts, wrong clocks, copied devices and forms published mid-run.
 - F8.4 The lab page runs the same simulator in a Web Worker, shows progress, and can be cancelled.
 - F8.5 The lab can swap in four broken methods: newest clock wins, confirm before saving, no duplicate removal, and drop what cannot be translated. Each is caught by a named check.
 - F8.6 A failure opens a step-by-step timeline showing where data was lost.
@@ -164,6 +164,7 @@ Fields and choices have permanent IDs, which are never reused. Translation goes 
 4. **Repeat safety:** receiving an operation twice changes nothing.
 5. **Order independence:** delivery order does not change the result.
 6. **No silent loss:** every operation is current, replaced by an edit that had seen it, in conflict, in review, or archived.
+7. **Right answer:** every question shows the value and status that a separate calculation expects.
 
 ## 5. Architecture
 
@@ -246,6 +247,7 @@ All bodies are JSON. Project routes need `Authorization: Bearer <token>`.
 - Forms and operations arrive together, so a device always has the form it needs.
 - The reply is sent only after the write is committed.
 - An operation ID reused with different content is rejected, never overwritten.
+- An operation built on one refused in the same request is sent back. The device points it at whatever the refused one had replaced, then sends it again.
 - For a new form version, the client sends the changes and the server works out the resulting form.
 - An expired project is indistinguishable from an unknown one, so both return 401. The app then explains that the link is wrong or the project has expired.
 
@@ -293,7 +295,7 @@ Every screen has loading, empty and error states, works at 360 px wide and by ke
 
 These are targets, not results. Only measured numbers go in the README or resume.
 
-- 100,000 simulated schedules pass all six rules.
+- 100,000 simulated schedules pass all seven rules.
 - 1,000 queued operations sync in under 10 seconds on a normal connection.
 - 10,000 operations recalculate in under 500 ms on a mid-range laptop.
 - The landing page scores at least 95 for accessibility and 90 for performance in Lighthouse.

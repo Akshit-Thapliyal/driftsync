@@ -8,24 +8,35 @@ import type { Operation } from '../core/operation';
 export type Witness = ReturnType<typeof createWitness>;
 
 export function createWitness() {
-  /** Every operation written to a device, with everything its author had on screen. */
+  /** Every edit written to a device, with the keys of all edits its author had on screen. */
   const written = new Map<string, { operation: Operation; seen: Set<string>; device: number }>();
   /** The app told the person "saved". */
   const shownAsSaved = new Set<string>();
   /** The app told the person "synced". */
   const shownAsSynced = new Set<string>();
+  /** The app told the person "could not sync". */
+  const shownAsRefused = new Set<string>();
+  /** Names of people whose app showed an error instead of saving. */
+  const couldNotSave: string[] = [];
 
   return {
     written,
     shownAsSaved,
     shownAsSynced,
+    shownAsRefused,
+    couldNotSave,
     write(device: number, operations: Operation[], seen: Map<string, Set<string>>) {
       for (const operation of operations) {
         const fieldSeen = seen.get(operation.fieldId) ?? new Set<string>();
-        written.set(operation.opId, { operation, device, seen: fieldSeen });
+        written.set(editKey(operation), { operation, device, seen: fieldSeen });
       }
     },
   };
+}
+
+/** A copied device can use the same ID for a different edit, so an ID alone is not enough. */
+export function editKey({ opId, author }: { opId: string; author: string }): string {
+  return `${opId} by ${author}`;
 }
 
 /**

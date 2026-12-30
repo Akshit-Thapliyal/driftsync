@@ -27,6 +27,7 @@ describe('the simulator', () => {
     expect([...kinds].sort()).toEqual([
       'came-online',
       'clock-changed',
+      'copied',
       'crashed',
       'form-published',
       'lost',

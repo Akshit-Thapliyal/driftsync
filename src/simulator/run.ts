@@ -1,5 +1,6 @@
 import { checkRules, type Failure } from './checks';
 import { driftSync, type SyncMethod } from './methods';
+import { createMemoryStore, type MemoryStore } from './memory-store';
 import { createNetwork } from './network';
 import { createRandom } from './random';
 import { createServer } from './server';
@@ -19,7 +20,7 @@ const minute = 60_000;
 
 /**
  * Plays out one working day: people edit, signal drops, messages vanish, apps crash.
- * Then everything reconnects, and the six rules are checked.
+ * Then everything reconnects, and the seven rules are checked.
  * The seed decides every choice, so the same seed always plays out the same day.
  */
 export async function runSchedule(
@@ -36,8 +37,14 @@ export async function runSchedule(
   const hasFaults = () => faults;
   const server = createServer({ method, random, time, trace, hasFaults });
   const send = createNetwork({ server, random, time, trace, hasFaults });
+  const idsFor = (number: number) => {
+    let used = 0;
+    return () => `device-${number}-${++used}`;
+  };
+  const addDevice = (number: number, disk: MemoryStore) =>
+    createSimulatedDevice({ number, disk, method, random, time, witness, send, trace, hasFaults });
   const devices = Array.from({ length: random.between(2, 4) }, (_, number) =>
-    createSimulatedDevice({ number, method, random, time, witness, send, trace, hasFaults }),
+    addDevice(number, createMemoryStore(idsFor(number))),
   );
   const recordIds = ['record-one', 'record-two'].slice(0, random.between(1, 2));
 
@@ -48,6 +55,8 @@ export async function runSchedule(
   for (let step = 0; step < steps; step++) {
     time.after(random.between(0, dayMs), chooseAction());
   }
+
+  if (random.chance(0.2)) time.after(random.between(0, dayMs), copyDevice);
 
   time.after(dayMs + minute, () => {
     faults = false;
@@ -80,13 +89,23 @@ export async function runSchedule(
     },
   };
 
+  /** Someone restores a backup, so two devices now believe they are the same one. */
+  function copyDevice(): void {
+    const from = random.between(0, devices.length - 1);
+    const original = devices[from];
+    if (!original) return;
+    const number = devices.length;
+    devices.push(addDevice(number, original.disk.copy(idsFor(number))));
+    trace({ place: number, kind: 'copied', text: `Copy of device ${from + 1}` });
+  }
+
   function chooseAction(): () => void {
-    const device = random.pick(devices);
+    const device = () => random.pick(devices);
     const roll = random.next();
-    if (roll < 0.45) return () => void device.edit(recordIds);
-    if (roll < 0.8) return () => void device.sync();
-    if (roll < 0.92) return () => device.toggleConnection();
-    if (roll < 0.95) return () => device.changeClock();
+    if (roll < 0.45) return () => void device().edit(recordIds);
+    if (roll < 0.8) return () => void device().sync();
+    if (roll < 0.92) return () => device().toggleConnection();
+    if (roll < 0.95) return () => device().changeClock();
     if (roll < 0.98) return () => server.publish();
     return () => server.restart();
   }

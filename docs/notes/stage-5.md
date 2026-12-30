@@ -38,22 +38,21 @@ Asha is offline on version 1 and changes *Site contact* from "M. Rao" to "Meera 
 
 ## Does the simulator notice mistakes here?
 
-Form changes now happen during simulated days. Measured on seeds 1 to 2,000, after this stage:
+Form changes happen during simulated days, and sometimes a device is copied, ID included. Measured after the review fixes:
 
 | Method | Failed schedules |
 |---|---|
-| DriftSync (seeds 1 to 10,000) | 0 of 10,000 |
-| Newest clock wins | 1,922 of 2,000 |
-| Keep duplicates | 1,074 of 2,000 |
-| Drop what does not fit | 536 of 2,000 |
-| Confirm before saving | 84 of 2,000 |
+| DriftSync (seeds 1 to 30,000) | 0 of 30,000 |
+| Newest clock wins | 1,710 of 2,000 |
+| Keep duplicates | 1,115 of 2,000 |
+| Drop what does not fit | 540 of 2,000 |
+| Confirm before saving | 191 of 2,000 |
 
-The simulator checks that no answer disappears. It does **not** check that a translated value is right, which is left to the unit tests in `translate.test.ts`.
-
-The real code was also damaged on purpose in six ways, one at a time. The simulator noticed four. The fifth, treating every sent answer as refused, showed a blind spot, which is now closed (see `docs/bugs-found.md`). The sixth, also applying a form's own changes to answers written on it, went unnoticed. It should make no difference, because an answer written on a version already uses that version's questions and choices.
+The real code was also damaged on purpose in 15 ways, one at a time. The simulator noticed 14. The other one, not correcting an edit saved just after a refusal arrived, is caught by a unit test.
 
 ## Limits
 
+- If your answer was refused because of a copied device, dismiss the notice before answering that question again. Otherwise the app may ask head office to choose when it did not need to. It never replaces an answer silently.
 - Splitting always cuts at the first space. "Mary Ann Smith" becomes "Mary" and "Ann Smith", and nobody is asked.
 - The preview counts only the inspections on this device.
 - Questions cannot be reordered, and "needed" cannot be changed after a question is added.

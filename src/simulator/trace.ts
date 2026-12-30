@@ -14,6 +14,7 @@ export type TraceEvent = {
     | 'lost'
     | 'crashed'
     | 'restarted'
+    | 'copied'
     | 'went-offline'
     | 'came-online'
     | 'clock-changed'

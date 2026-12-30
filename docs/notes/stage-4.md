@@ -2,7 +2,7 @@
 
 ## What it does
 
-The simulator plays out a working day for two to four people while everything goes wrong: signal drops, requests and replies vanish, messages arrive late or twice, clocks are wrong, and apps and the server crash. At the end everyone reconnects, and six rules are checked.
+The simulator plays out a working day for two to four people while everything goes wrong: signal drops, requests and replies vanish, messages arrive late or twice, clocks are wrong, and apps and the server crash. At the end everyone reconnects, and seven rules are checked.
 
 ```
 npm run simulate -- --runs 1000
@@ -16,7 +16,7 @@ npm run simulate -- --method newest-clock-wins --runs 200
 2. `src/simulator/random.ts` and `timetable.ts`: repeatable randomness and a pretend clock
 3. `src/simulator/network.ts`, `server.ts`, `sim-device.ts`: the parts that fail
 4. `src/simulator/witness.ts`: remembers what really happened
-5. `src/simulator/checks.ts`: the six rules
+5. `src/simulator/checks.ts`: the seven rules, and `expected.ts`, which works out what every answer should be
 6. `src/simulator/methods.ts`: sync methods broken on purpose
 
 ## Why the same seed gives the same day
@@ -53,7 +53,6 @@ These were measured during Stage 4. `stage-5.md` has newer numbers, all from the
 
 ## What it cannot find
 
-- A wrong value. The rules check that each edit is still visible, not that its translated value or status is right. Swapping first and last names passes. Unit tests catch that instead. This is finding 7 in `docs/review.md`
 - Mistakes in how the real screens record `parents`, because simulated people do that themselves
 - Bugs in real IndexedDB, browsers or Cloudflare
 - A crash in the middle of a transaction, because it assumes transactions are all or nothing

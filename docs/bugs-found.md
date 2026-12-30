@@ -1,7 +1,7 @@
 # Bugs found
 
 Each entry says how the bug was found, what caused it and how it was fixed.
-**Found by the simulator so far: none in the sync code.** It catches all four broken sync methods, but the checkpoint review showed that it misses many smaller mistakes in values (finding 7 in `review.md`).
+**Found by the simulator so far: one real sync bug, number 14.** It appeared in 1 of 10,000 schedules, only after the simulator was made stricter. Nobody had noticed it: not the author, the reviewer or any other test.
 
 | # | Found by | Problem | Cause | Fix |
 |---|---|---|---|---|
@@ -17,5 +17,7 @@ Each entry says how the bug was found, what caused it and how it was fixed.
 | 10 | Checkpoint review | A head-office decision replaced an answer that arrived while it was being typed | The decision used what was on screen at the click, not when typing started | The view is frozen when typing starts |
 | 11 | Trace from a failed live test | During a deployment, a missing script came back as a web page with status 200. The offline cache could have stored it as the script and kept the app broken until the next release | Every unknown address returned the app's page | Missing files are now a 404. Only links into the app return the page |
 | 12 | The same trace | Three small font files were blocked by the app's own security rules | The build tool put them inside the CSS | They stay separate files |
+| 13 | Checkpoint review | "A saw a crack" could be replaced by "All fine" from someone who never saw it | An edit built on a refused edit still pointed at the refused ID, which could belong to someone else | It points at whatever the refused edit had replaced |
+| 14 | **Simulator, seed 5280** | On a device that had taken a new ID, a newer edit could be sent before the older edit it was built on, so fix 13 did not apply | Numbering started again at 1 with the new ID, and edits are sent in number order | Numbering continues when the ID changes |
 
 Numbers 4 and 5 were weaknesses in the simulator, not the app. They are listed because a test that rarely catches a bug is almost as misleading as one that never does.

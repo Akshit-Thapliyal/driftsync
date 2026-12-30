@@ -13,7 +13,7 @@ This file replaces the original `plan-offline-sync.md`. Each stage may start in 
 | 3. Two people, one answer | Done | 30 Dec 2026 | `8df2274` |
 | 4. Try to break it | Done | 30 Dec 2026 | `e68dd27` |
 | 5. The form changes | Done | 30 Dec 2026 | `8376943` |
-| Checkpoint review of sync and security | Done, 12 findings to decide | 30 Dec 2026 | See `docs/review.md` |
+| Checkpoint review of sync and security | Done | 30 Dec 2026 | See `docs/review.md` |
 | 6. The showpiece | Not started | | |
 | 7. Polish and proof | Not started | | |
 | Final review and release | Not started | | |
@@ -50,8 +50,9 @@ Added at the end of each stage: changes from the plan, unfinished items and know
 - Not planned, so not built: reordering questions, or changing whether an existing question is needed.
 
 **Checkpoint review**
-- No critical findings. Both high findings are fixed, each with a failing test first. The other 12 are in `docs/review.md`, waiting for the owner.
-- Suggested before Stage 6: findings 3 to 8. The failure lab will show the simulator to visitors, so finding 7 matters most there.
+- No critical findings. Findings 1 to 8 are fixed, with the owner's approval. Findings 9 to 14 are open in `docs/review.md`.
+- The stricter simulator found a real bug on seed 5280. See number 14 in `docs/bugs-found.md`.
+- The owner finds the design too plain and wants a more fluid, graphic one. New directions come before Stage 6.
 
 ## Definition of done
 
@@ -144,7 +145,7 @@ Before approving the next stage, try the **Explain it** questions without notes.
 **Tasks**
 
 - [x] Build the fake network and storage, seeded randomness and event schedule (F8.1, F8.2).
-- [x] Add all faults except mid-run form changes, and check the six rules in SPEC 4.5.
+- [x] Add all faults except mid-run form changes, and check the rules in SPEC 4.5.
 - [x] Keep the checker's record of confirmed edits separate from the code being tested.
 - [x] Add the three broken methods that need no form changes.
 - [x] Run 1,000 schedules on each push and 10,000 nightly.

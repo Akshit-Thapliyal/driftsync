@@ -8,16 +8,43 @@ import {
 import type { FormVersion } from '../core/form';
 import type { Operation } from '../core/operation';
 
+export type MemoryStore = DeviceStore & {
+  /** An exact copy, ID included, like restoring a backup on a second computer. */
+  copy(newDeviceId: () => string): MemoryStore;
+};
+
 /** Behaves like the browser's storage, but lives in memory so tests are fast and repeatable. */
-export function createMemoryStore(newDeviceId: () => string): DeviceStore {
-  const operations = new Map<string, Operation>();
-  const waiting = new Set<string>();
-  const refused: RefusedOperation[] = [];
-  const forms = new Map<number, FormVersion>();
-  let identity = { deviceId: newDeviceId(), nextSequence: 1 };
-  let position = 0;
+export function createMemoryStore(newDeviceId: () => string): MemoryStore {
+  return openMemoryStore(newDeviceId, {
+    operations: new Map<string, Operation>(),
+    waiting: new Set<string>(),
+    refused: [] as RefusedOperation[],
+    forms: new Map<number, FormVersion>(),
+    identity: { deviceId: newDeviceId(), nextSequence: 1 },
+    position: 0,
+  });
+}
+
+type Contents = {
+  operations: Map<string, Operation>;
+  waiting: Set<string>;
+  refused: RefusedOperation[];
+  forms: Map<number, FormVersion>;
+  identity: { deviceId: string; nextSequence: number };
+  position: number;
+};
+
+function openMemoryStore(newDeviceId: () => string, contents: Contents): MemoryStore {
+  const { operations, waiting, refused, forms } = contents;
+  let { identity, position } = contents;
 
   return {
+    copy: (nextId) =>
+      openMemoryStore(
+        nextId,
+        structuredClone({ operations, waiting, refused, forms, identity, position }),
+      ),
+
     async saveEdits(edits) {
       const { deviceId, nextSequence } = identity;
       const saved = edits.map((edit, index) => ({
@@ -64,7 +91,7 @@ export function createMemoryStore(newDeviceId: () => string): DeviceStore {
         waiting.delete(operation.opId);
       }
       for (const form of reply.forms) forms.set(form.version, form);
-      if (plan.needsNewDeviceId) identity = { deviceId: newDeviceId(), nextSequence: 1 };
+      if (plan.needsNewDeviceId) identity = { ...identity, deviceId: newDeviceId() };
       position = Math.max(position, reply.nextPosition);
     },
 

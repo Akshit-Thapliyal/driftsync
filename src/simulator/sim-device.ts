@@ -4,12 +4,12 @@ import type { DeviceStore } from '../core/device-store';
 import type { Field } from '../core/form';
 import type { Answer } from '../core/operation';
 import type { FieldAnswer } from '../core/records';
-import { createMemoryStore } from './memory-store';
+import type { MemoryStore } from './memory-store';
 import type { SyncMethod } from './methods';
 import type { Random } from './random';
 import type { Timetable } from './timetable';
 import type { TraceEvent } from './trace';
-import { questionsAfter, type Witness } from './witness';
+import { editKey, questionsAfter, type Witness } from './witness';
 
 const hour = 3_600_000;
 const names = ['Asha', 'Ravi', 'Meera', 'Dev'];
@@ -20,6 +20,8 @@ export type SimulatedDevice = ReturnType<typeof createSimulatedDevice>;
 /** A person with a device: they open, type, save, lose signal, and sometimes the app crashes. */
 export function createSimulatedDevice(tools: {
   number: number;
+  /** Survives crashes, like a real disk. */
+  disk: MemoryStore;
   method: SyncMethod;
   random: Random;
   time: Timetable;
@@ -28,12 +30,8 @@ export function createSimulatedDevice(tools: {
   trace: (event: Omit<TraceEvent, 'at'>) => void;
   hasFaults: () => boolean;
 }) {
-  const { number, method, random, time, witness, send, trace, hasFaults } = tools;
+  const { number, disk, method, random, time, witness, send, trace, hasFaults } = tools;
   const name = names[number] ?? `Person ${number}`;
-
-  let copies = 0;
-  /** Survives crashes, like a real disk. */
-  const disk = createMemoryStore(() => `device-${number}-${++copies}`);
 
   let online = true;
   let clockError = random.chance(0.5) ? random.between(-72 * hour, 72 * hour) : 0;
@@ -41,7 +39,7 @@ export function createSimulatedDevice(tools: {
 
   /** One run of the app, from opening it until it is closed or crashes. */
   function startApp() {
-    const run = { alive: true, syncing: false };
+    const run = { alive: true, syncing: false, formOpen: false };
     const device = createDevice({
       store: crashable(disk, run),
       now: () => new Date(Date.UTC(2026, 11, 1) + time.now() + clockError),
@@ -83,7 +81,9 @@ export function createSimulatedDevice(tools: {
   /** Opens an inspection, thinks for a while, then saves what they typed. */
   async function edit(recordIds: string[]): Promise<void> {
     const opened = app;
-    if (!opened.run.alive) return;
+    if (!opened.run.alive || opened.run.formOpen) return;
+    opened.run.formOpen = true;
+    await readRefusals();
 
     const contents = await disk.readAll();
     const form = contents.forms.at(-1);
@@ -112,25 +112,31 @@ export function createSimulatedDevice(tools: {
                   field.id,
                 ),
             )
-            .map((one) => one.opId),
+            .map(editKey),
         ),
       ]),
     );
 
     time.after(random.between(0, 30_000), () => {
+      opened.run.formOpen = false;
       if (!opened.run.alive) return; // The app closed before they pressed save.
       void save({ recordId, formVersion: form.version, author: name, changes });
     });
 
     async function save(details: Parameters<typeof opened.device.save>[0]) {
       const before = await disk.readAll();
-      const known = new Set(before.operations.map((operation) => operation.opId));
-      void opened.device.save(details).then((operations) => {
-        for (const { opId } of operations) witness.shownAsSaved.add(opId);
-      });
+      const known = new Set(before.operations.map(editKey));
+      void opened.device.save(details).then(
+        (operations) => {
+          for (const operation of operations) witness.shownAsSaved.add(editKey(operation));
+        },
+        () => witness.couldNotSave.push(name),
+      );
       // Look at the disk itself, because the app may have crashed right after writing.
       for (let turn = 0; turn < 10; turn++) await undefined;
-      const added = (await disk.readAll()).operations.filter(({ opId }) => !known.has(opId));
+      const added = (await disk.readAll()).operations.filter(
+        (operation) => !known.has(editKey(operation)),
+      );
       if (added.length === 0) return;
       witness.write(number, added, seen);
       const what = added.map(({ fieldId, value }) => `${fieldId} = ${value ?? 'cleared'}`);
@@ -172,8 +178,19 @@ export function createSimulatedDevice(tools: {
       // Expected when messages are lost. The next sync picks up where this one stopped.
     }
     run.syncing = false;
-    const { operations, waiting } = await disk.readAll();
-    for (const { opId } of operations) if (!waiting.has(opId)) witness.shownAsSynced.add(opId);
+    const { operations, waiting, refused } = await disk.readAll();
+    for (const operation of operations) {
+      if (!waiting.has(operation.opId)) witness.shownAsSynced.add(editKey(operation));
+    }
+    for (const { operation } of refused) witness.shownAsRefused.add(editKey(operation));
+  }
+
+  /** The person reads the "could not sync" notices and clears them. */
+  async function readRefusals(): Promise<void> {
+    for (const { operation } of (await disk.readAll()).refused) {
+      witness.shownAsRefused.add(editKey(operation));
+      await disk.dismissRefused(operation.opId);
+    }
   }
 
   return {
