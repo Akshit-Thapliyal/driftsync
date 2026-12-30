@@ -169,6 +169,9 @@ export function openDemo(saved: SavedDemo) {
       const { contents } = sessions[person].getState();
       const form = contents?.forms.at(-1);
       if (!contents || !form) return;
+      if (!form.fields.some(({ id }) => id === fieldId)) {
+        throw new Error('This question is no longer in the form. Choose “Start again” below.');
+      }
       const parents = (answerTo(contents, fieldId)?.current ?? []).map(({ opId }) => opId);
       await sessions[person].save({
         recordId: sampleRecord,

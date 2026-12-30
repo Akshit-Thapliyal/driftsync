@@ -8,6 +8,7 @@ import {
 } from 'react';
 import type { DeviceContents, RefusedOperation } from '../core/device-store';
 import type { FormVersion } from '../core/form';
+import type { Operation } from '../core/operation';
 import { buildRecords, type InspectionRecord } from '../core/records';
 import type { Membership } from './memberships';
 import { syncWithServer } from './server-connection';
@@ -92,6 +93,18 @@ export function recordStatus(recordId: string, contents: DeviceContents): SavedS
 
 export function refusedFor(recordId: string, contents: DeviceContents): RefusedOperation[] {
   return contents.refused.filter(({ operation }) => operation.recordId === recordId);
+}
+
+/** Names the inspection of a refused answer, even when nothing in it ever reached the server. */
+export function titleWithRefused(recordId: string, contents: DeviceContents): string {
+  const { operations, refused, forms } = contents;
+  const all = [...operations, ...refused.map(({ operation }) => operation)];
+  const titleFrom = (edits: Operation[]) =>
+    buildRecords(
+      edits.filter((edit) => edit.recordId === recordId),
+      forms,
+    )[0]?.title;
+  return titleFrom(operations) ?? titleFrom(all) ?? 'Untitled inspection';
 }
 
 export function explainRefusal(reason: string): string {

@@ -8,7 +8,7 @@ import { SiteHeader } from '../components/site-header';
 import type { Membership } from '../memberships';
 import { useSessionView } from '../project-data';
 import { DevicePanel } from './device-panel';
-import { guideSteps, nextStep, type DemoSituation } from './guide';
+import { guideSteps, nextStep, splitStep, type DemoSituation } from './guide';
 import { GuidePanel } from './guide-panel';
 import { HeadOfficePanel } from './head-office-panel';
 import { openDemo, type Demo, type DemoState } from './open-demo';
@@ -186,6 +186,7 @@ function Bench({ saved, demo, state, devices, onStart }: BenchProps) {
         <HeadOfficePanel
           data={devices['Head office']}
           look={current?.look === 'Head office'}
+          canSplit={step >= splitStep}
           onSplit={demo.splitContact}
         />
       </div>

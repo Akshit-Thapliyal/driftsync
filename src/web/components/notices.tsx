@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { describeAnswer } from '../../core/answers';
-import { explainRefusal, useProject } from '../project-data';
+import type { RefusedOperation } from '../../core/device-store';
+import { explainRefusal, titleWithRefused, useProject } from '../project-data';
 
 /** Things a person should know but does not have to act on straight away. */
 export function Notices() {
-  const { connection, contents, membership } = useProject();
+  const { connection, contents } = useProject();
   const mayBeCleared = useMayBeCleared(contents.waiting.size > 0);
 
   return (
@@ -16,13 +17,7 @@ export function Notices() {
             <b>This project no longer opens.</b> The link may be wrong, or the project has expired.
             Everything below is still saved in this browser.
           </p>
-          <button
-            className="button quiet"
-            type="button"
-            onClick={() => download(membership.name, contents)}
-          >
-            Download a copy
-          </button>
+          <DownloadButton />
         </aside>
       )}
       <RefusedAnswers />
@@ -40,9 +35,9 @@ export function Notices() {
 }
 
 /** Shown on every project screen, because a refused answer may belong to no visible inspection. */
-function RefusedAnswers() {
-  const { contents, session } = useProject();
-  const { refused, forms } = contents;
+export function RefusedAnswers() {
+  const { contents } = useProject();
+  const { refused } = contents;
   if (refused.length === 0) return null;
 
   return (
@@ -54,31 +49,64 @@ function RefusedAnswers() {
           </b>
         </p>
         <ul className="refused">
-          {refused.map(({ operation, reason }) => {
-            const form = forms.find(({ version }) => version === operation.formVersion);
-            const field = form?.fields.find(({ id }) => id === operation.fieldId);
-            return (
-              <li key={operation.opId}>
-                <span>
-                  <b>
-                    {field?.label ?? operation.fieldId}:{' '}
-                    {field ? describeAnswer(operation.value, field) : String(operation.value)}
-                  </b>{' '}
-                  {explainRefusal(reason)}
-                </span>
-                <button
-                  className="link-button"
-                  type="button"
-                  onClick={() => void session.dismissRefused(operation.opId)}
-                >
-                  Remove from this list
-                </button>
-              </li>
-            );
-          })}
+          {refused.map((item) => (
+            <RefusedAnswer key={item.operation.opId} {...item} />
+          ))}
         </ul>
+        <DownloadButton />
       </div>
     </aside>
+  );
+}
+
+function RefusedAnswer({ operation, reason }: RefusedOperation) {
+  const { contents, session } = useProject();
+  const [asking, setAsking] = useState(false);
+  const form = contents.forms.find(({ version }) => version === operation.formVersion);
+  const field = form?.fields.find(({ id }) => id === operation.fieldId);
+  const answer = field ? describeAnswer(operation.value, field) : String(operation.value);
+
+  return (
+    <li>
+      <span>
+        <b>
+          {field?.label ?? operation.fieldId}: {answer}
+        </b>{' '}
+        in {titleWithRefused(operation.recordId, contents)}. {explainRefusal(reason)}
+      </span>
+      {asking ? (
+        <span className="actions" role="group" aria-label="Delete this answer?">
+          This is the only copy. Delete it?
+          <button
+            className="link-button"
+            type="button"
+            onClick={() => void session.dismissRefused(operation.opId)}
+          >
+            Delete
+          </button>
+          <button className="link-button" type="button" autoFocus onClick={() => setAsking(false)}>
+            Keep
+          </button>
+        </span>
+      ) : (
+        <button className="link-button" type="button" onClick={() => setAsking(true)}>
+          Remove from this list
+        </button>
+      )}
+    </li>
+  );
+}
+
+function DownloadButton() {
+  const { contents, membership } = useProject();
+  return (
+    <button
+      className="button quiet"
+      type="button"
+      onClick={() => download(membership.name, contents)}
+    >
+      Download a copy
+    </button>
   );
 }
 

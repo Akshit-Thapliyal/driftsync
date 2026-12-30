@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AnswerRow } from '../components/answer-row';
+import { RefusedAnswers } from '../components/notices';
 import { RecordForm } from '../components/record-form';
 import { ProjectContext, type ProjectData } from '../project-data';
 import { sampleRecord } from './saved-demo';
@@ -40,6 +41,7 @@ export function DevicePanel({ data, online, look, onSwitch }: Props) {
       </header>
       <ProjectContext value={data}>
         <div className="unit-body">
+          <RefusedAnswers />
           <div className="unit-record">
             <select
               className="input"

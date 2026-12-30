@@ -1,19 +1,26 @@
 import { useState } from 'react';
 import { AnswerRow } from '../components/answer-row';
+import { RefusedAnswers } from '../components/notices';
 import { projectLink } from '../memberships';
 import { ProjectContext, type ProjectData } from '../project-data';
 import { explain } from '../server-connection';
 
-type Props = { data: ProjectData; look: boolean; onSplit: () => Promise<void> };
+type Props = {
+  data: ProjectData;
+  look: boolean;
+  /** False until the guide gets there. */
+  canSplit: boolean;
+  onSplit: () => Promise<void>;
+};
 
-export function HeadOfficePanel({ data, look, onSplit }: Props) {
+export function HeadOfficePanel({ data, look, canSplit, onSplit }: Props) {
   const { form, membership, records } = data;
   const [problem, setProblem] = useState('');
   const [working, setWorking] = useState(false);
   const undecided = records.flatMap(({ recordId, title, needsPerson }) =>
     needsPerson.map((answer) => ({ recordId, title, answer })),
   );
-  const canSplit = form.fields.some(({ id }) => id === 'contact');
+  const isSplit = !form.fields.some(({ id }) => id === 'contact');
 
   async function split() {
     setWorking(true);
@@ -35,6 +42,7 @@ export function HeadOfficePanel({ data, look, onSplit }: Props) {
       <ProjectContext value={data}>
         <div className="unit-body head-office-body">
           <div>
+            <RefusedAnswers />
             <h3>Answers to settle</h3>
             {undecided.length === 0 && (
               <p className="soft">None right now. They appear here when two people disagree.</p>
@@ -55,7 +63,7 @@ export function HeadOfficePanel({ data, look, onSplit }: Props) {
                 <li key={id}>{label}</li>
               ))}
             </ul>
-            {canSplit && (
+            {canSplit && !isSplit && (
               <button
                 className="button"
                 type="button"

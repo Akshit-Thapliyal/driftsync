@@ -76,6 +76,11 @@ test.describe('without the service worker', () => {
     await expect(page.getByText('Site: Canal House')).toBeVisible();
     await expectAccessible(page);
     await page.getByRole('button', { name: 'Remove from this list' }).click();
+    // One click must not delete the only copy.
+    await expect(page.getByText('This is the only copy.')).toBeVisible();
+    await expect(page.getByText('1 answer could not sync')).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(page.getByText('Site: Canal House')).toHaveCount(0);
     await expect(page.getByText('Everything is synced')).toBeVisible();
   });

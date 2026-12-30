@@ -88,6 +88,41 @@ test('the guide says so when the signal comes back too early', async ({ page }) 
   await expect(page.getByText('First turn the signal off on both devices.')).toBeVisible();
 });
 
+test('the guide goes back when both answers agree, and can still be finished', async ({ page }) => {
+  await page.goto('/demo');
+  await page.getByRole('button', { name: 'Start the demo' }).click();
+  const doStep = page.getByRole('button', { name: 'Do this step for me' });
+  const titled = (name: string | RegExp) =>
+    expect(page.getByRole('heading', { name })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Split/ })).toHaveCount(0);
+
+  await doStep.click();
+  await titled('Let them disagree');
+  await doStep.click();
+  await titled('Bring the signal back');
+  await change(page, 'Ravi', () => page.getByRole('radio', { name: 'Clear' }).check());
+  await titled('Let them disagree');
+  await expect(page.getByText('Both devices give the same answer now.')).toBeVisible();
+
+  // The signal comes back anyway, so both edits sync without a conflict.
+  await (await lookAt(page, 'Asha')).getByRole('switch').click();
+  await (await lookAt(page, 'Ravi')).getByRole('switch').click();
+  await expect(page.getByText('First turn the signal off on both devices.')).toBeVisible();
+
+  await doStep.click();
+  await titled('Bring the signal back');
+  await doStep.click();
+  await titled('Choose the right answer');
+  await doStep.click();
+  await titled('Now a harder case');
+  await doStep.click();
+  await titled(/Change the form/);
+  await doStep.click();
+  await titled('Bring Asha back');
+  await doStep.click();
+  await titled('Nobody’s answer was lost');
+});
+
 test('a demo that has been deleted offers a new one', async ({ page }) => {
   await page.goto('/demo');
   await page.evaluate(() => {
