@@ -249,6 +249,8 @@ All bodies are JSON. Project routes need `Authorization: Bearer <token>`.
 - Forms and operations arrive together, so a device always has the form it needs.
 - The reply is sent only after the write is committed.
 - An operation ID reused with different content is rejected, never overwritten.
+- An operation that names a parent the server has never seen is sent back. Otherwise it could hide an answer that has not been written yet. The device leaves that parent out and sends it again.
+- An operation can name up to 1,000 parents.
 - An operation built on one refused in the same request is sent back. The device points it at whatever the refused one had replaced, then sends it again.
 - For a new form version, the client sends the changes and the server works out the resulting form.
 - An expired project is indistinguishable from an unknown one, so both return 401. The app then explains that the link is wrong or the project has expired.

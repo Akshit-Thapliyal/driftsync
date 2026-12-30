@@ -15,7 +15,7 @@ This file replaces the original `plan-offline-sync.md`. Each stage may start in 
 | 5. The form changes | Done | 30 Dec 2026 | `8376943` |
 | Checkpoint review of sync and security | Done | 30 Dec 2026 | See `docs/review.md` |
 | 6. The showpiece | In progress: needs one person to try it | | |
-| 7. Polish and proof | Not started | | |
+| 7. Polish and proof | In progress: needs feedback from five people | | |
 | Final review and release | Not started | | |
 
 Statuses: Not started, In progress, Blocked, Done.
@@ -56,9 +56,15 @@ Added at the end of each stage: changes from the plan, unfinished items and know
 
 **Stage 6**
 - Everything is built. The stage becomes Done when one person who has not seen the project finishes the demo without help. The owner arranges this.
-- Finding 9 of the review is fixed too. Findings 10 to 14 are still open.
+- Finding 9 of the review is fixed too. The rest were fixed in Stage 7.
 - Projects made before this stage get an expiry date only when they are next opened.
 - The simulator now uses question labels in its messages, so visitors can read them. The rules it checks did not change.
+
+**Stage 7**
+- The owner approved starting it while Stage 6 still waited for someone to try the demo.
+- All 14 review findings are fixed, every target is met (`docs/measurements.md`), and `npm audit` finds nothing.
+- `package.json` has an `overrides` entry for `glob`. It can go once `workbox-build` itself uses a patched version.
+- Open: feedback from five people, and then fixing the main problems they find.
 
 ## Definition of done
 
@@ -221,9 +227,9 @@ A separate reviewer agent checks only the sync core, translation, simulator, API
 
 **Tasks**
 
-- [ ] Refine spacing, wording, motion and every error state against the approved design.
-- [ ] Complete accessibility, security and dependency reviews.
-- [ ] Run 100,000 schedules across CI jobs, and measure the targets in SPEC 10.
+- [x] Refine spacing, wording, motion and every error state against the approved design.
+- [x] Complete accessibility, security and dependency reviews.
+- [x] Run 100,000 schedules across CI jobs, and measure the targets in SPEC 10.
 - [ ] Collect feedback from at least five people (you) and fix the main problems (me).
 
 **Tests:** full regression run; automated accessibility checks on every screen; keyboard-only run; production smoke test.
