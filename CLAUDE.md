@@ -41,7 +41,7 @@ Created in Stage 1 unless noted. Keep this list accurate.
 - `src/core`: operations, merging, translation, sync
 - `src/simulator`: faults, checks, broken methods
 - `src/server`: Worker and Durable Object
-- `src/web`: screens, components, IndexedDB storage
+- `src/web`: screens, components, drawings, IndexedDB storage
 - `tests/e2e`: browser tests
 - `docs`: decisions, bugs found, stage notes
 

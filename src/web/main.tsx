@@ -1,5 +1,4 @@
-import '@fontsource/atkinson-hyperlegible-next/400.css';
-import '@fontsource/atkinson-hyperlegible-next/600.css';
+import '@fontsource-variable/figtree';
 import '@fontsource/atkinson-hyperlegible-mono/400.css';
 import './styles/base.css';
 import './styles/app.css';

@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router';
+import { BuildingIcon } from '../drawings/building-icon';
 import { recordStatus, useProject } from '../project-data';
 import { SaveStatus } from './save-status';
 import { UndecidedStatus } from './answer-row';
@@ -23,16 +24,19 @@ export function RecordList({ isMainHeading }: { isMainHeading: boolean }) {
           {records.map((record) => (
             <li key={record.recordId}>
               <NavLink to={`${base}/records/${record.recordId}`}>
-                <b>{record.title}</b>
-                <span className="row-status">
-                  <SaveStatus
-                    status={recordStatus(record.recordId, contents)}
-                    connection={connection}
-                  />
-                  {record.needsPerson[0] && (
-                    <UndecidedStatus status={record.needsPerson[0].status} />
-                  )}
-                  {record.missing.length > 0 && 'Incomplete'}
+                <BuildingIcon recordId={record.recordId} />
+                <span className="row-words">
+                  <b>{record.title}</b>
+                  <span className="row-status">
+                    <SaveStatus
+                      status={recordStatus(record.recordId, contents)}
+                      connection={connection}
+                    />
+                    {record.needsPerson[0] && (
+                      <UndecidedStatus status={record.needsPerson[0].status} />
+                    )}
+                    {record.missing.length > 0 && 'Incomplete'}
+                  </span>
                 </span>
               </NavLink>
             </li>

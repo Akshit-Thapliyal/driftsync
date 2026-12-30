@@ -273,19 +273,20 @@ Each stored operation costs about two row writes, one for the row and one for it
 
 ## 9. Visual direction
 
-**Idea:** a precise instrument for watching data survive. It should feel like site equipment, not an admin template.
+**Idea:** a building cut open. You can see who has signal, who does not, and where their answers meet. The owner chose this direction ("Cutaway", with the moving ribbons from "Currents") on 30 Dec 2026, replacing the plainer look of Stages 1 to 5.
 
-**Not allowed:** stock dashboard cards, gradient hero sections, decorative charts, component-library defaults, or filler text. Every element must show state or help someone act.
+**Not allowed:** stock dashboard cards, gradient hero sections, decorative charts, component-library defaults, or filler text. Every element must show state, explain the problem, or help someone act.
 
-- **Colour:** cool off-white background, near-black text and buttons. High-visibility yellow has one meaning: *this exists only on this device*. Red is for conflicts and failures, green for synced.
+- **Colour:** sky blue and warm paper, with navy text and buttons. Yellow has one meaning: *this exists only on this device*. Red is for conflicts and failures, green for synced. Blue, orange and navy only tell the sides of a disagreement apart.
 - **State is never colour alone:** every status has an icon and a word.
-- **Type:** Atkinson Hyperlegible, designed for legibility, with its mono version for IDs and seeds. Fonts are bundled for offline use.
+- **Type:** Figtree, with Atkinson Hyperlegible Mono for versions, links and seeds. Fonts are bundled for offline use.
 - **Layout:** designed first for a wide desktop workspace. The demo places two devices side by side with the server's log between them and a timeline below. It narrows to one column on small screens. Touch targets are at least 44 px.
-- **Signature element:** each answer has a history strip showing who changed it, on which form version, and what replaced it.
-- **Motion:** used only to show data moving between device and server, and off under reduced-motion settings.
+- **Drawings:** the cut-open building on the first page, a small building beside each inspection, and a picture for each fire exit answer. The small building is picked from the record's ID and says nothing about the real place. Questions that head office adds have no pictures, so their answers are shown as text.
+- **Signature elements:** when answers differ, a ribbon runs from each one to the place where they meet. Each answer also has a history strip showing who changed it, on which form version, and what replaced it.
+- **Motion:** used only to show answers travelling to where they meet. Ribbons stop within five seconds unless someone is pointing at an answer, and are off under reduced-motion settings.
 - **Words:** "On this device", not "pending operation".
 
-**Process:** Stage 1 begins with a visual prototype of the demo, record and failure lab screens. The owner approves the look before real screens are built. The approved prototype is saved in `docs/design/` and later screens are checked against it.
+**Process:** Stage 1 begins with a visual prototype of the demo, record and failure lab screens. The owner approves the look before real screens are built. The approved look is `docs/design/cutaway-*.png`, with the ribbons from `currents-desktop.png`. `prototype.html` is the earlier design, kept for its layout of the demo and failure lab.
 
 Every screen has loading, empty and error states, works at 360 px wide and by keyboard, and targets WCAG 2.2 AA.
 

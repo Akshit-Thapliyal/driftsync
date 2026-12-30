@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { BuildingScene } from '../drawings/building-scene';
 import { UpdateNotice } from '../components/notices';
 import { listMemberships, saveMembership } from '../memberships';
 import { createProject, explain } from '../server-connection';
@@ -33,44 +34,47 @@ export function HomeScreen() {
   }
 
   return (
-    <main className="page home">
+    <main className="home">
       <UpdateNotice />
-      <header className="home-lead">
-        <h1>Change the form. Lose the signal. Keep every answer.</h1>
-        <p>
-          DriftSync is an inspection app for buildings with no reception. People keep working on
-          whichever version of the form they have, and nothing is silently lost when they return.
-        </p>
-      </header>
-
-      <section className="sheet home-start" aria-labelledby="start-title">
-        <h2 id="start-title">Start a project</h2>
-        <form onSubmit={(event) => void start(event)}>
-          <div className="field">
-            <label htmlFor="project-name">Project name</label>
-            <input
-              id="project-name"
-              className="input"
-              value={name}
-              maxLength={80}
-              autoComplete="off"
-              onChange={(event) => setName(event.target.value)}
-            />
-          </div>
-          <button className="button" type="submit" disabled={working}>
-            {working ? 'Creating…' : 'Create project'}
-          </button>
-          <p className="problem" role="alert">
-            {problem}
+      <div className="hero">
+        <div className="hero-words">
+          <p className="brand">DriftSync</p>
+          <h1>The basement has no signal. The inspection still counts.</h1>
+          <p>
+            Fill in safety checks anywhere. When everyone reconnects, no answer is lost, even if the
+            form changed.
           </p>
-        </form>
-        <p className="soft">No account needed. Please don’t enter real personal details.</p>
-      </section>
+          <section className="sheet home-start" aria-labelledby="start-title">
+            <h2 id="start-title">Start a project</h2>
+            <form onSubmit={(event) => void start(event)}>
+              <div className="field">
+                <label htmlFor="project-name">Project name</label>
+                <input
+                  id="project-name"
+                  className="input"
+                  value={name}
+                  maxLength={80}
+                  autoComplete="off"
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </div>
+              <button className="button" type="submit" disabled={working}>
+                {working ? 'Creating…' : 'Create project'}
+              </button>
+              <p className="problem" role="alert">
+                {problem}
+              </p>
+            </form>
+            <p className="soft">No account needed. Please don’t enter real personal details.</p>
+          </section>
+        </div>
+        <BuildingScene />
+      </div>
 
       {projects.length > 0 && (
-        <section aria-labelledby="recent-title">
+        <section className="page" aria-labelledby="recent-title">
           <h2 id="recent-title">Opened in this browser</h2>
-          <ul className="sheet rows">
+          <ul className="rows">
             {projects.map((project) => (
               <li key={project.projectId}>
                 <Link to={`/p/${project.projectId}`}>

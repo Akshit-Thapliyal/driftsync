@@ -4,6 +4,7 @@ import { Loading, Message } from '../components/message';
 import { Notices } from '../components/notices';
 import { RecordList } from '../components/record-list';
 import { ConnectionNote } from '../components/save-status';
+import { BuildingIcon } from '../drawings/building-icon';
 import {
   findMembership,
   readPerson,
@@ -93,8 +94,9 @@ function AskName({ project, onDone }: { project: string; onDone: (name: string) 
   }
 
   return (
-    <main className="page narrow">
+    <main className="page narrow ask-name">
       <form className="sheet padded" onSubmit={save}>
+        <BuildingIcon />
         <h1>{project}</h1>
         <div className="field">
           <label htmlFor="person">Your name</label>

@@ -52,7 +52,7 @@ Added at the end of each stage: changes from the plan, unfinished items and know
 **Checkpoint review**
 - No critical findings. Findings 1 to 8 are fixed, with the owner's approval. Findings 9 to 14 are open in `docs/review.md`.
 - The stricter simulator found a real bug on seed 5280. See number 14 in `docs/bugs-found.md`.
-- The owner finds the design too plain and wants a more fluid, graphic one. New directions come before Stage 6.
+- The owner found the first design too plain and chose a new one: "Cutaway" with the ribbons from "Currents". Every existing screen now uses it. See SPEC 9 and `docs/notes/redesign.md`. The first page has the new picture, but the full landing page is still Stage 6.
 
 ## Definition of done
 

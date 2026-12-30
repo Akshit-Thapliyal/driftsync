@@ -1,29 +1,37 @@
-/* Shared look: cool paper, black ink, and yellow for "only on this device". */
+/* Shared look: warm paper, sky blue, navy ink. Yellow only ever means "on this device". */
 :root {
-  --paper: #e9edeb;
-  --sheet: #fbfcfb;
-  --ink: #12181a;
-  --ink-soft: #4b5659;
-  --rule: #bcc6c3;
-  --rule-soft: #d8dfdc;
+  --paper: #fffaf0;
+  --sheet: #ffffff;
+  --sky: #9fd8e6;
+  --sky-soft: #e4f4f8;
+  --ink: #0d2d3a;
+  --ink-soft: #3f5a65;
+  --rule: #d3d6cf;
+  --rule-soft: #f2ede0;
   --local: #ffdf1b;
-  --local-soft: #fff6bf;
+  --local-soft: #fff4b8;
   --alarm: #b3261e;
-  --alarm-soft: #fbe6e2;
+  --alarm-soft: #fde8e2;
   --safe: #17683f;
   --safe-soft: #dcefe3;
 
-  --sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  /* The sides of a disagreement. They carry no meaning beyond "a different answer". */
+  --side-1: #1f7f9f;
+  --side-2: #e8562a;
+  --side-3: #0d2d3a;
+
+  --sans: 'Figtree Variable', system-ui, sans-serif;
   --mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
 
   --step-0: 1rem;
   --step-1: 1.25rem;
   --step-2: 1.75rem;
-  --step-3: clamp(2.25rem, 1.4rem + 3vw, 4rem);
+  --step-3: clamp(2.25rem, 1.2rem + 2.7vw, 3.75rem);
   --small: 0.875rem;
 
   --target: 2.75rem;
-  --radius: 3px;
+  --radius: 0.75rem;
+  --radius-large: 1.5rem;
 }
 
 *,
@@ -61,7 +69,9 @@ ol {
 h1,
 h2,
 h3 {
-  line-height: 1.15;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
@@ -112,13 +122,20 @@ textarea {
   border-radius: var(--radius);
   background: var(--ink);
   color: var(--sheet);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    translate 160ms ease;
+}
+
+.button:not(:disabled):active {
+  translate: 0 2px;
 }
 
 .button:hover {
-  background: #2c3639;
+  background: #1d4a5c;
 }
 
 .button.quiet {
@@ -132,7 +149,7 @@ textarea {
 
 .button:disabled {
   border-color: var(--rule);
-  background: var(--rule-soft);
+  background: #e6e9e6;
   color: var(--ink-soft);
   cursor: not-allowed;
 }
@@ -161,8 +178,8 @@ textarea.input {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.1rem 0.55rem 0.1rem 0.45rem;
-  border-radius: var(--radius);
+  padding: 0.15rem 0.7rem 0.15rem 0.6rem;
+  border-radius: 1rem;
   font-size: var(--small);
   font-weight: 600;
   white-space: nowrap;
@@ -241,6 +258,31 @@ textarea.input {
 .strip li.replaced .answer {
   color: var(--ink-soft);
   text-decoration: line-through;
+}
+
+/* Ribbons carry an answer to where answers meet. They move briefly, then rest. */
+.ribbon {
+  fill: none;
+  stroke-dasharray: 60 9;
+  animation: flow 4.5s ease-out;
+}
+
+.ribbon.side-1 {
+  stroke: var(--side-1);
+}
+
+.ribbon.side-2 {
+  stroke: var(--side-2);
+}
+
+.ribbon.side-3 {
+  stroke: var(--side-3);
+}
+
+@keyframes flow {
+  from {
+    stroke-dashoffset: 552;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -3,6 +3,7 @@
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.cache/tsc/node.tsbuildinfo",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
     "types": ["node"]
   },
   "include": ["*.config.ts", "tests", "src/core", "src/simulator", "src/web/**/*.test.ts"]
