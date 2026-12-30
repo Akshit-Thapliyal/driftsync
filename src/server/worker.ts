@@ -5,6 +5,7 @@ import {
   type CreatedProject,
 } from '../core/api';
 import { json, readJson, RequestProblem } from './http';
+import { networkOf } from './network-of';
 import type { Env } from './project-object';
 import { hashToken, newProjectId, newToken } from './tokens';
 
@@ -111,7 +112,7 @@ async function checkHealth(_request: Request, env: Env): Promise<Response> {
 }
 
 async function createProject(request: Request, env: Env): Promise<Response> {
-  const { name } = await readJson(request, createProjectRequestSchema);
+  const { name, demo } = await readJson(request, createProjectRequestSchema);
   await limitCreation(request, env);
 
   const created: CreatedProject = {
@@ -123,6 +124,7 @@ async function createProject(request: Request, env: Env): Promise<Response> {
     name,
     await hashToken(created.headOfficeToken),
     await hashToken(created.fieldToken),
+    demo,
   );
   return json(created, 201);
 }
@@ -133,16 +135,19 @@ async function limitCreation(request: Request, env: Env): Promise<void> {
   if (!address || address === '127.0.0.1' || address === '::1') return; // running locally
 
   const { perAddress, everyone } = creationLimits;
-  const allowed =
-    (await env.COUNTERS.getByName(`address:${address}`).take(
-      perAddress.count,
-      perAddress.periodMs,
-    )) && (await env.COUNTERS.getByName('everyone').take(everyone.count, everyone.periodMs));
-  if (!allowed) {
+  const own = env.COUNTERS.getByName(`address:${networkOf(address)}`);
+  if (!(await own.take(perAddress.count, perAddress.periodMs))) {
     throw new RequestProblem(
       429,
       'too_many_projects',
       'Too many projects were created just now. Please try again in 10 minutes.',
+    );
+  }
+  if (!(await env.COUNTERS.getByName('everyone').take(everyone.count, everyone.periodMs))) {
+    throw new RequestProblem(
+      429,
+      'daily_limit',
+      'DriftSync has reached its limit of new projects for today. Please try again tomorrow.',
     );
   }
 }

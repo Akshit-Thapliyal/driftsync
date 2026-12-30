@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { unusedDays } from '../../core/expiry';
 import { Message } from '../components/message';
 import { projectLink } from '../memberships';
 import { useProject } from '../project-data';
@@ -21,7 +22,7 @@ export function ShareScreen() {
       </header>
       <p className="measure">
         Anyone with a link can use it, like a key. Save both now: they cannot be recovered if this
-        browser’s data is cleared.
+        browser’s data is cleared. The project is deleted after {unusedDays} days without use.
       </p>
       <LinkCard
         title="For inspectors"

@@ -6,12 +6,13 @@ import type {
   SyncRequest,
   SyncResponse,
 } from '../core/api';
+import { expiresAt, shouldNoteUse, type ProjectLife } from '../core/expiry';
 import { firstFormFields } from '../core/form';
 import { publishForm, receiveSync, type PublishResult } from '../core/server-log';
 import type { CounterObject } from './counter-object';
 import { createLogStorage } from './log-storage';
 
-const maxOperations = 20_000;
+const maxOperations = { demo: 5_000, other: 20_000 };
 
 export type Env = {
   PROJECTS: DurableObjectNamespace<ProjectObject>;
@@ -27,8 +28,9 @@ export class ProjectObject extends DurableObject<Env> {
   private sql = this.ctx.storage.sql;
   private log = createLogStorage(this.sql);
 
-  create(name: string, headOfficeTokenHash: string, fieldTokenHash: string): void {
-    const now = new Date().toISOString();
+  create(name: string, headOfficeTokenHash: string, fieldTokenHash: string, demo = false): void {
+    const startedAt = Date.now();
+    const now = new Date(startedAt).toISOString();
     this.ctx.storage.transactionSync(() => {
       this.sql.exec(`
         CREATE TABLE project (
@@ -54,6 +56,7 @@ export class ProjectObject extends DurableObject<Env> {
       );
       this.log.addForm({ version: 1, fields: firstFormFields, changes: [], publishedAt: now });
     });
+    this.keepLife({ demo, createdAt: startedAt, lastUsedAt: startedAt });
   }
 
   /** Returns null for a wrong token and for a project that does not exist. */
@@ -61,7 +64,8 @@ export class ProjectObject extends DurableObject<Env> {
     const access = this.checkAccess(tokenHash);
     if (!access) return null;
     const formVersion = this.log.formsAfter(0).at(-1)?.version ?? 1;
-    return { name: access.name, role: access.role, formVersion };
+    const { name, role, life } = access;
+    return { name, role, formVersion, expiresAt: new Date(expiresAt(life)).toISOString() };
   }
 
   /**
@@ -69,9 +73,11 @@ export class ProjectObject extends DurableObject<Env> {
    * so "accepted" never reaches a device too early.
    */
   sync(tokenHash: string, request: SyncRequest): SyncResponse | null {
-    if (!this.checkAccess(tokenHash)) return null;
+    const access = this.checkAccess(tokenHash);
+    if (!access) return null;
+    const limit = access.life.demo ? maxOperations.demo : maxOperations.other;
     return this.ctx.storage.transactionSync(() =>
-      receiveSync(this.log, request, new Date().toISOString(), maxOperations),
+      receiveSync(this.log, request, new Date().toISOString(), limit),
     );
   }
 
@@ -91,15 +97,40 @@ export class ProjectObject extends DurableObject<Env> {
     return this.sql.exec<{ ok: number }>('SELECT 1 AS ok').one().ok === 1;
   }
 
-  private checkAccess(tokenHash: string): { name: string; role: Role } | null {
+  /** Cloudflare calls this at the time set in `keepLife`. */
+  override async alarm(): Promise<void> {
+    const life = this.ctx.storage.kv.get<ProjectLife>('life');
+    if (life && expiresAt(life) > Date.now()) return this.ctx.storage.setAlarm(expiresAt(life));
+    await this.ctx.storage.deleteAll();
+  }
+
+  private keepLife(life: ProjectLife): ProjectLife {
+    this.ctx.storage.kv.put('life', life);
+    void this.ctx.storage.setAlarm(expiresAt(life));
+    return life;
+  }
+
+  /** Projects made before expiry existed have nothing stored, so their time starts now. */
+  private noteUse(): ProjectLife {
+    const now = Date.now();
+    const life = this.ctx.storage.kv.get<ProjectLife>('life');
+    if (!life) return this.keepLife({ demo: false, createdAt: now, lastUsedAt: now });
+    return shouldNoteUse(life, now) ? this.keepLife({ ...life, lastUsedAt: now }) : life;
+  }
+
+  private checkAccess(tokenHash: string): { name: string; role: Role; life: ProjectLife } | null {
     // Asking for a random project ID must not create tables, so look before reading.
     const [table] = this.sql.exec("SELECT 1 FROM sqlite_master WHERE name = 'project'");
     if (!table) return null;
 
     const project = this.sql.exec<ProjectRow>('SELECT * FROM project').one();
-    if (tokenHash === project.head_office_token_hash)
-      return { name: project.name, role: 'head-office' };
-    if (tokenHash === project.field_token_hash) return { name: project.name, role: 'field' };
-    return null;
+    const role = findRole(tokenHash, project);
+    return role && { name: project.name, role, life: this.noteUse() };
   }
+}
+
+function findRole(tokenHash: string, project: ProjectRow): Role | null {
+  if (tokenHash === project.head_office_token_hash) return 'head-office';
+  if (tokenHash === project.field_token_hash) return 'field';
+  return null;
 }

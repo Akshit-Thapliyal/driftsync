@@ -9,6 +9,8 @@ export type Role = (typeof roles)[number];
 
 export const createProjectRequestSchema = z.strictObject({
   name: z.string().trim().min(1).max(80),
+  /** A demo is smaller and is deleted sooner. */
+  demo: z.boolean().default(false),
 });
 
 export const createProjectResponseSchema = z.object({
@@ -22,6 +24,7 @@ export const projectSummarySchema = z.object({
   name: z.string(),
   role: z.enum(roles),
   formVersion: z.number(),
+  expiresAt: z.string(),
 });
 export type ProjectSummary = z.infer<typeof projectSummarySchema>;
 

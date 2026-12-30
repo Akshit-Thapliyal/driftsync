@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { unusedDays } from '../../core/expiry';
 import { BuildingScene } from '../drawings/building-scene';
 import { UpdateNotice } from '../components/notices';
 import { listMemberships, saveMembership } from '../memberships';
@@ -65,7 +66,10 @@ export function HomeScreen() {
                 {problem}
               </p>
             </form>
-            <p className="soft">No account needed. Please don’t enter real personal details.</p>
+            <p className="soft">
+              No account needed. Please don’t enter real personal details. Projects are deleted
+              after {unusedDays} days without use.
+            </p>
           </section>
         </div>
         <BuildingScene />

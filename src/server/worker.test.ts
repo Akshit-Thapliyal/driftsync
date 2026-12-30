@@ -1,11 +1,14 @@
-import { exports } from 'cloudflare:workers';
+import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
+import { env, exports } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   createProjectResponseSchema,
+  projectSummarySchema,
   syncResponseSchema,
   type CreatedProject,
   type SyncResponse,
 } from '../core/api';
+import type { ProjectLife } from '../core/expiry';
 import type { Operation } from '../core/operation';
 
 let project: CreatedProject;
@@ -25,6 +28,7 @@ describe('creating a project', () => {
       name: 'North district',
       role: 'head-office',
       formVersion: 1,
+      expiresAt: expect.any(String) as string,
     });
     expect(await field.json()).toMatchObject({ role: 'field' });
   });
@@ -45,6 +49,69 @@ describe('creating a project', () => {
     expect(statuses.filter((status) => status === 201)).toHaveLength(20);
     expect(statuses.filter((status) => status === 429)).toHaveLength(5);
     expect((await create({ name: 'Someone else' }, '8.8.8.8')).status).toBe(201);
+  });
+});
+
+describe('counting who creates projects', () => {
+  it('treats one IPv6 connection as one person', async () => {
+    const statuses = await Promise.all(
+      Array.from(
+        { length: 25 },
+        async (_, i) => (await create({ name: 'Again' }, `2001:db8:1:2::${i}`)).status,
+      ),
+    );
+    expect(statuses.filter((status) => status === 201)).toHaveLength(20);
+    expect((await create({ name: 'Neighbour' }, '2001:db8:1:3::1')).status).toBe(201);
+  });
+});
+
+describe('expiry', () => {
+  const day = 24 * 3_600_000;
+  const stub = () => env.PROJECTS.getByName(project.projectId);
+  const open = () => call(`/${project.projectId}`, { token: project.fieldToken });
+
+  function pretend(life: Partial<ProjectLife> | null) {
+    return runInDurableObject(stub(), (_, { storage }) => {
+      const saved = storage.kv.get<ProjectLife>('life');
+      if (life && saved) storage.kv.put('life', { ...saved, ...life });
+      else storage.kv.delete('life');
+    });
+  }
+
+  it('deletes all data once nobody has used the project for 30 days', async () => {
+    await sync({ operations: [operation(1)] });
+    await pretend({ lastUsedAt: Date.now() - 31 * day });
+    expect(await runDurableObjectAlarm(stub())).toBe(true);
+
+    expect((await open()).status).toBe(401);
+    const left = await runInDurableObject(stub(), (_, { storage }) =>
+      storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE name NOT LIKE '\\_cf%' ESCAPE '\\'")
+        .toArray(),
+    );
+    expect(left).toEqual([]);
+  });
+
+  it('keeps a project that was used after its alarm was set', async () => {
+    await sync({ operations: [operation(1)] });
+    expect(await runDurableObjectAlarm(stub())).toBe(true);
+    expect((await sync({})).operations).toHaveLength(1);
+    // The alarm set itself again, so the project will still expire one day.
+    expect(await runDurableObjectAlarm(stub())).toBe(true);
+  });
+
+  it('deletes a demo after 24 hours even while it is in use', async () => {
+    const response = await create({ name: 'Demo', demo: true });
+    project = createProjectResponseSchema.parse(await response.json());
+    await pretend({ createdAt: Date.now() - day - 1 });
+    await runDurableObjectAlarm(stub());
+    expect((await open()).status).toBe(401);
+  });
+
+  it('starts counting for a project made before expiry existed', async () => {
+    await pretend(null);
+    const summary = projectSummarySchema.parse(await (await open()).json());
+    expect(Date.parse(summary.expiresAt)).toBeGreaterThan(Date.now() + 29 * day);
   });
 });
 

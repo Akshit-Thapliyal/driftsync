@@ -212,9 +212,11 @@ docs/          decisions, bugs found, explanation notes
 
 | Table | Columns |
 |---|---|
-| `project` | id, name, kind, head_office_token_hash, field_token_hash, created_at, last_active_at |
+| `project` | name, head_office_token_hash, field_token_hash, created_at |
 | `forms` | version (primary key), fields_json, changes_json, published_at |
 | `operations` | position (primary key), op_id (unique), body_json, received_at |
+
+Beside the tables, one stored value called `life` holds whether the project is a demo, when it was created and when it was last used. It sets an alarm, and when the alarm rings everything is deleted. It is separate because projects made before Stage 6 have no such columns. Their 30 days start when they are next opened.
 
 `position` is the server's arrival order. Devices use it only to ask for "everything after N"; it never decides a winner.
 
@@ -269,7 +271,7 @@ All bodies are JSON. Project routes need `Authorization: Bearer <token>`.
 
 Each stored operation costs about two row writes, one for the row and one for its unique index. That allows roughly 50,000 operations a day across all projects. Once the limit is reached the API fails until 00:00 UTC, but local work and the failure lab continue.
 
-**Limiting project creation:** Cloudflare's rate-limit binding is only approximate, so a small Durable Object counts exactly: 20 projects per address in 10 minutes and 500 a day overall.
+**Limiting project creation:** Cloudflare's rate-limit binding is only approximate, so a small Durable Object counts exactly: 20 projects per network in 10 minutes and 500 a day overall. An IPv6 address is counted by its first four groups, because one connection has billions of addresses.
 
 ## 9. Visual direction
 

@@ -30,8 +30,8 @@ export class NoConnection extends Error {
   }
 }
 
-export function createProject(name: string): Promise<CreatedProject> {
-  return send('/api/projects', createProjectResponseSchema, { body: { name } });
+export function createProject(name: string, demo = false): Promise<CreatedProject> {
+  return send('/api/projects', createProjectResponseSchema, { body: { name, demo } });
 }
 
 export function readProject(projectId: string, token: string): Promise<ProjectSummary> {
