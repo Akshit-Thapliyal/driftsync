@@ -1,7 +1,7 @@
 # Bugs found
 
 Each entry says how the bug was found, what caused it and how it was fixed.
-**Found by the simulator so far: one real sync bug, number 14.** It appeared in 1 of 10,000 schedules, only after the simulator was made stricter. Nobody had noticed it: not the author, the reviewer or any other test.
+**Found first by the simulator: one real sync bug, number 14.** It appeared in 1 of 10,000 schedules, only after the simulator was made stricter. Nobody had noticed it: not the author, the reviewer or any other test.
 
 | # | Found by | Problem | Cause | Fix |
 |---|---|---|---|---|
@@ -24,5 +24,13 @@ Each entry says how the bug was found, what caused it and how it was fixed.
 | 17 | Checkpoint review | Through the API, head office could change the words of an existing choice, and so what old answers say | Only new choice IDs were checked | An existing choice keeps its words |
 | 18 | Checkpoint review | The publish preview showed no answers for review if the same draft also removed one | It compared totals instead of counting new ones | It counts the questions that newly need a person |
 | 19 | Checkpoint review, proven in Stage 7 | Pressing "Reload" reloaded every open tab and lost half-written text | An update takes over all tabs at once, and each one reloaded itself | Only the tab where it was pressed reloads. The others say so and wait |
+| 20 | Final review | The demo guide could wait for ever, and an answer in the demo was refused without a word | The guide only moved forward, and the form could be split before its turn | The guide goes back when both answers agree. The split appears when it is needed, and refused answers are shown |
+| 21 | Final review | With two tabs open, a late reply could remove an accepted answer from the device | A refusal was believed even when the edit was no longer waiting | Late refusals are ignored |
+| 22 | Final review | On a copied device, "All fine" could still replace a crack its author never saw | A removed refusal was forgotten, so its ID looked like the other device's edit | Removed refusals are remembered, and parents are recognised by ID and time |
+| 23 | Final review | Someone with a field link could make one reply more than 20 MB | Replies were limited by count only | They are limited by size too |
+| 24 | Final review | A half-written inspection was lost on leaving the page | It lived only in the open screen | It is kept, with the parents from when it was opened |
+| 25 | Final review | A form published while its reply was lost was offered for publishing again | The draft was cleared only after a good reply | The draft is cleared once the same changes arrive as a published version |
+
+**Could the simulator have found 21 and 22?** Not as it was: it never had two tabs, or a refusal removed while a form was open. With both added and the old code put back, 2 of 40,000 days fail (seeds 3242 and 31446). With the new code, none do.
 
 Numbers 4 and 5 were weaknesses in the simulator, not the app. They are listed because a test that rarely catches a bug is almost as misleading as one that never does.

@@ -26,7 +26,7 @@ Edit IDs are easy to guess: device, colon, number. So anyone with an inspector's
 
 The server now refuses an edit if it has never seen one of its parents. This also makes loops impossible, because an edit can only point at older ones.
 
-An honest device can end up there too: it builds on an answer that was refused and then dismissed. So a device leaves out the parent it no longer has, and sends the answer again. At worst someone is asked to choose between two answers. Nothing is lost.
+An honest device could end up there too, by building on an answer that was refused and then dismissed. Since the final review it remembers dismissed answers and uses *their* parents instead. As a safety net it also leaves out any parent nobody has, and sends the answer again. At worst someone is asked to choose between two answers. Nothing is lost.
 
 ## Why it is built this way
 

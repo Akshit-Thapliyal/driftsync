@@ -75,6 +75,7 @@ test('an offline device on form v1 meets form v2 and nothing is lost', async ({
   await expect(office.getByRole('region', { name: 'Settle Last name' })).toHaveCount(0);
   const exit = office.getByRole('region', { name: 'Settle Fire exit' });
   await expect(exit).toContainText('Damaged');
+  await expect(exit).toContainText('This choice was replaced, and more than one could fit.');
   await expectAccessible(office);
   await expectNoSidewaysScroll(office);
 

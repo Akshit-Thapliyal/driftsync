@@ -32,6 +32,12 @@ export function saveMembership(membership: Membership): void {
   localStorage.setItem(storageKey, JSON.stringify([membership, ...others]));
 }
 
+/** Only the link is forgotten. Opening it again finds the answers still stored here. */
+export function forgetMembership(projectId: string): void {
+  const others = listMemberships().filter((saved) => saved.projectId !== projectId);
+  localStorage.setItem(storageKey, JSON.stringify(others));
+}
+
 export function readPerson(): string {
   return localStorage.getItem(personKey) ?? '';
 }

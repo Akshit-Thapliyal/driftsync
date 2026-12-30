@@ -518,6 +518,17 @@
   max-width: 80ch;
 }
 
+/* A question, with its two answers side by side below it. */
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.confirm p {
+  flex-basis: 100%;
+}
+
 .refused li {
   display: flex;
   flex-wrap: wrap;

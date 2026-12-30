@@ -1,4 +1,12 @@
-import { maxFields, type Field, type FormChange, type FormVersion } from './form';
+import {
+  maxChanges,
+  maxChoices,
+  maxFields,
+  type Choice,
+  type Field,
+  type FormChange,
+  type FormVersion,
+} from './form';
 
 export type ChangeResult = { fields: Field[] } | { problem: string };
 
@@ -7,6 +15,9 @@ export type ChangeResult = { fields: Field[] } | { problem: string };
  * The form editor and the server both use this, so they always agree on what is allowed.
  */
 export function changeForm(forms: FormVersion[], changes: FormChange[]): ChangeResult {
+  if (changes.length > maxChanges) {
+    return { problem: `Publish these first. One version can have at most ${maxChanges} changes.` };
+  }
   let fields = forms.at(-1)?.fields ?? [];
   const usedIds = new Set(forms.flatMap((form) => form.fields.flatMap(idsIn)));
 
@@ -66,10 +77,17 @@ function addField(fields: Field[], field: Field, usedIds: Set<string>): ChangeRe
   if (field.type === 'choice' && field.choices.length === 0) {
     return { problem: `Give "${field.label}" at least one choice.` };
   }
-  if (hasRepeats(field.choices.map((choice) => choice.id))) {
-    return { problem: `Two choices in "${field.label}" are the same.` };
-  }
-  return { fields: [...fields, field] };
+  const problem = checkChoiceList(field, field.choices);
+  return problem ? { problem } : { fields: [...fields, field] };
+}
+
+/** Two choices with the same words would look like the same answer when people disagree. */
+function checkChoiceList({ label }: Field, choices: Choice[]): string | null {
+  if (choices.length > maxChoices) return `"${label}" can have at most ${maxChoices} choices.`;
+  const words = choices.map((choice) => choice.label.trim().toLowerCase());
+  return hasRepeats(choices.map(({ id }) => id)) || hasRepeats(words)
+    ? `Two choices in "${label}" are the same.`
+    : null;
 }
 
 function checkChoices(
@@ -79,7 +97,8 @@ function checkChoices(
 ): string | null {
   if (field.type !== 'choice') return `"${field.label}" does not have choices.`;
   const kept = new Set(choices.map((choice) => choice.id));
-  if (kept.size !== choices.length) return `Two choices in "${field.label}" are the same.`;
+  const problem = checkChoiceList(field, choices);
+  if (problem) return problem;
 
   const current = new Map(field.choices.map((choice) => [choice.id, choice.label]));
   // Old answers point at the choice, so new words would change what people already said.

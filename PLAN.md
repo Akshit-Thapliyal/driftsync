@@ -16,7 +16,7 @@ This file replaces the original `plan-offline-sync.md`. Each stage may start in 
 | Checkpoint review of sync and security | Done | 30 Dec 2026 | See `docs/review.md` |
 | 6. The showpiece | In progress: needs one person to try it | | |
 | 7. Polish and proof | In progress: needs feedback from five people | | |
-| Final review and release | In progress: findings wait for approval | | |
+| Final review and release | In progress: findings fixed, release still to do | | |
 
 Statuses: Not started, In progress, Blocked, Done.
 
@@ -50,7 +50,7 @@ Added at the end of each stage: changes from the plan, unfinished items and know
 - Not planned, so not built: reordering questions, or changing whether an existing question is needed.
 
 **Checkpoint review**
-- No critical findings. Findings 1 to 8 are fixed, with the owner's approval. Findings 9 to 14 are open in `docs/review.md`.
+- No critical findings. Findings 1 to 8 are fixed, with the owner's approval. Findings 9 to 14 were fixed in Stages 6 and 7.
 - The stricter simulator found a real bug on seed 5280. See number 14 in `docs/bugs-found.md`.
 - The owner found the first design too plain and chose a new one: "Cutaway" with the ribbons from "Currents". Every existing screen now uses it. See SPEC 9 and `docs/notes/redesign.md`. The first page has the new picture, but the full landing page is still Stage 6.
 
@@ -65,6 +65,11 @@ Added at the end of each stage: changes from the plan, unfinished items and know
 - All 14 review findings are fixed, every target is met (`docs/measurements.md`), and `npm audit` finds nothing.
 - `package.json` has an `overrides` entry for `glob`. It can go once `workbox-build` itself uses a patched version.
 - Open: feedback from five people, and then fixing the main problems they find.
+
+**Final review**
+- The owner approved the recommended fixes. All are done except two, which stay as known limits: 15 (every sync reads all form versions) and 19 (a link holder can use up limits). The README, 21, comes with the release.
+- The simulator now plays people with two tabs, and people who remove a refused answer while a form is open. This changed what every seed does, so old seed numbers such as 5280 no longer replay the old day.
+- No lock between tabs was needed. The data itself is now enough to tell a late reply from a new one.
 
 ## Definition of done
 

@@ -5,8 +5,6 @@ import { formChangeSchema, type Field, type FormChange, type FormVersion } from 
 import type { Operation } from '../core/operation';
 import { buildRecords, type InspectionRecord } from '../core/records';
 
-const draftSchema = z.array(formChangeSchema);
-
 /**
  * Unpublished form changes. They are kept in this browser until published or undone,
  * so closing the page or losing a race with another publisher does not lose the work.
@@ -30,10 +28,20 @@ export function useFormDraft(projectId: string) {
 
 function readDraft(key: string): FormChange[] {
   try {
-    return draftSchema.parse(JSON.parse(localStorage.getItem(key) ?? '[]'));
+    const saved = z.array(z.unknown()).parse(JSON.parse(localStorage.getItem(key) ?? '[]'));
+    // One change that cannot be read must not take the others with it.
+    return saved.flatMap((change) => formChangeSchema.safeParse(change).data ?? []);
   } catch {
     return [];
   }
+}
+
+/** True when the newest version holds exactly this draft, so there is nothing left to publish. */
+export function isPublished(changes: FormChange[], newest: FormVersion): boolean {
+  if (changes.length === 0) return false;
+  const inFixedOrder = (list: FormChange[]) =>
+    JSON.stringify(list.map((change) => formChangeSchema.parse(change)));
+  return inFixedOrder(changes) === inFixedOrder(newest.changes);
 }
 
 export type Impact = { records: number; needsPerson: number; archived: number; incomplete: number };

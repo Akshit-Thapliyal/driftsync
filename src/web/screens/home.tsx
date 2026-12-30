@@ -6,7 +6,7 @@ import { BuildingScene } from '../drawings/building-scene';
 import { UpdateNotice } from '../components/notices';
 import { readDemo } from '../demo/saved-demo';
 import { StartDemoButton } from '../demo/start-demo-button';
-import { listMemberships, saveMembership } from '../memberships';
+import { forgetMembership, listMemberships, saveMembership, type Membership } from '../memberships';
 import { createProject, explain } from '../server-connection';
 
 export function HomeScreen() {
@@ -14,7 +14,12 @@ export function HomeScreen() {
   const [name, setName] = useState('');
   const [problem, setProblem] = useState('');
   const [working, setWorking] = useState(false);
-  const projects = listMemberships();
+  const [projects, setProjects] = useState(listMemberships);
+
+  function forget(projectId: string) {
+    forgetMembership(projectId);
+    setProjects(listMemberships());
+  }
 
   async function start(event: FormEvent) {
     event.preventDefault();
@@ -93,17 +98,49 @@ export function HomeScreen() {
           <h2 id="recent-title">Opened in this browser</h2>
           <ul className="rows">
             {projects.map((project) => (
-              <li key={project.projectId}>
-                <Link to={`/p/${project.projectId}`}>
-                  <b>{project.name}</b>
-                  <span>{project.role === 'head-office' ? 'Head office' : 'Field inspector'}</span>
-                </Link>
-              </li>
+              <RecentProject
+                key={project.projectId}
+                project={project}
+                onForget={() => forget(project.projectId)}
+              />
             ))}
           </ul>
         </section>
       )}
       <Explanation />
     </main>
+  );
+}
+
+function RecentProject({ project, onForget }: { project: Membership; onForget: () => void }) {
+  const { projectId, name, role } = project;
+  const [asking, setAsking] = useState(false);
+  return (
+    <li>
+      <Link to={`/p/${projectId}`}>
+        <b>{name}</b>
+        <span>{role === 'head-office' ? 'Head office' : 'Field inspector'}</span>
+      </Link>
+      {asking ? (
+        <div className="confirm" role="group" aria-label={`Remove ${name}?`}>
+          <p>Remove it from this list? You need its link to open it again.</p>
+          <button className="link-button" type="button" onClick={onForget}>
+            Remove
+          </button>
+          <button className="link-button" type="button" autoFocus onClick={() => setAsking(false)}>
+            Keep
+          </button>
+        </div>
+      ) : (
+        <button
+          className="link-button"
+          type="button"
+          aria-label={`Remove ${name} from this list`}
+          onClick={() => setAsking(true)}
+        >
+          Remove
+        </button>
+      )}
+    </li>
   );
 }

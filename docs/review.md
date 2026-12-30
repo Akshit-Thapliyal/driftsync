@@ -2,7 +2,16 @@
 
 Done on 30 December 2026 against commit `e205fdc`, by a separate reviewer agent that did not write the code. It ran the tests, the simulator and the app itself, and broke the code on purpose 24 times to see what the tests notice.
 
-**Result:** 0 critical, 1 high, 6 medium, 14 low. **Nothing is fixed yet. The list waits for the owner's approval.**
+**Result:** 0 critical, 1 high, 6 medium, 14 low.
+
+**Status on 31 December 2026:** the owner approved the recommended fixes. **Fixed:** 1 to 14, 16 to 18 and 20. **Left as known limits:** 15 and 19. **Part of the release:** 21.
+
+Two fixes differ from the suggestion:
+
+- **2:** no lock between tabs. Ignoring late refusals is enough, and there is less to explain.
+- **8:** remembering what an answer had replaced was not enough to tell two edits with the same ID apart, so the saved time is compared too.
+
+For finding 7, each listed mistake was made on purpose again, and a test now fails for each. The two-tab simulator finds the old versions of 2 and 8 on its own, but rarely: in 2 of 40,000 days.
 
 **Checked** says how the author confirmed each finding afterwards: "Repeated" means it was reproduced with a separate script or test, "By reading" means the code was read again.
 

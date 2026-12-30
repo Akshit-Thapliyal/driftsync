@@ -1,12 +1,15 @@
 import { z } from 'zod';
 
 export const maxFields = 30;
+export const maxChoices = 20;
+/** How many changes one version can bring. */
+export const maxChanges = 50;
 export const fieldTypes = ['text', 'number', 'date', 'choice'] as const;
 
 const idSchema = z.string().regex(/^[a-z0-9-]{1,40}$/);
 const labelSchema = z.string().trim().min(1).max(80);
 
-const choicesSchema = z.array(z.object({ id: idSchema, label: labelSchema })).max(20);
+const choicesSchema = z.array(z.object({ id: idSchema, label: labelSchema })).max(maxChoices);
 export type Choice = z.infer<typeof choicesSchema>[number];
 
 export const fieldSchema = z.object({

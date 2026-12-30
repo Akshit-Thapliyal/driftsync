@@ -93,13 +93,18 @@ export function textToAnswer(text: string, field: Field): { value: Answer } | { 
   const trimmed = text.trim();
   if (trimmed === '') return { value: null };
 
-  const value = field.type === 'number' ? Number(trimmed) : trimmed;
+  if (field.type === 'number') return readNumber(trimmed);
   // The server uses the same rule, so an answer accepted here is not refused later.
-  if (answerFits(value, field)) return { value };
-  return {
-    problem:
-      field.type === 'number'
-        ? 'Enter a number, such as 4 or 2.5.'
-        : 'Enter a real date with a four-digit year.',
-  };
+  if (answerFits(trimmed, field)) return { value: trimmed };
+  return { problem: 'Enter a real date with a four-digit year.' };
+}
+
+function readNumber(text: string): { value: Answer } | { problem: string } {
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(text)) {
+    return { problem: 'Enter a number, such as 4 or 2.5.' };
+  }
+  // JavaScript keeps 15 digits exactly. A longer number would be changed without a word.
+  const digits = text.replace(/\D/g, '').replace(/^0+/, '');
+  if (digits.length > 15) return { problem: 'Enter a number with at most 15 digits.' };
+  return { value: Number(text) };
 }

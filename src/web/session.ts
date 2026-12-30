@@ -1,4 +1,5 @@
 import { createDevice, type AnswerChange, type SendSync } from '../core/device';
+import type { SyncRequest, SyncResponse } from '../core/api';
 import type { DeviceContents } from '../core/device-store';
 import { NoConnection, ServerRefusal } from './server-connection';
 import { openBrowserStore } from './storage/browser-store';
@@ -7,10 +8,12 @@ import { openBrowserStore } from './storage/browser-store';
  * - checking: talking to the server now
  * - up-to-date: the last sync worked
  * - offline: no answer from the server, trying again later
+ * - no-storage: the browser does not let us store anything, so the app cannot work
  * - trouble: the server answered with an error, trying again later
  * - no-access: the link is wrong or the project expired, so trying again is pointless
  */
-export type Connection = 'checking' | 'up-to-date' | 'offline' | 'trouble' | 'no-access';
+export type Connection =
+  'checking' | 'up-to-date' | 'offline' | 'trouble' | 'no-access' | 'no-storage';
 
 export type SessionState = { contents: DeviceContents | null; connection: Connection };
 
@@ -33,6 +36,8 @@ export function openSession({ databaseName, send, pollMs = pollEveryMs }: Sessio
   let running: Promise<void> | null = null;
   let runAgain = false;
   let failures = 0;
+  /** Set when a reply brings something, so that quiet checks do not recalculate everything. */
+  let gotNews = false;
   let closed = false;
 
   const listeners = new Set<() => void>();
@@ -40,8 +45,14 @@ export function openSession({ databaseName, send, pollMs = pollEveryMs }: Sessio
   const tabs = new BroadcastChannel(databaseName);
   const opening = openBrowserStore(databaseName, () => crypto.randomUUID()).then((store) => ({
     store,
-    device: createDevice({ store, send, now: () => new Date() }),
+    device: createDevice({ store, send: sendAndNotice, now: () => new Date() }),
   }));
+
+  async function sendAndNotice(request: SyncRequest): Promise<SyncResponse> {
+    const reply = await send(request);
+    if (reply.results.length + reply.operations.length + reply.forms.length > 0) gotNews = true;
+    return reply;
+  }
 
   function update(changes: Partial<SessionState>) {
     if (closed) return;
@@ -56,6 +67,7 @@ export function openSession({ databaseName, send, pollMs = pollEveryMs }: Sessio
 
   /** Runs one sync at a time. A request that arrives meanwhile causes one more run. */
   function syncNow(): Promise<void> {
+    if (state.connection === 'no-storage') return Promise.resolve();
     if (running) {
       runAgain = true;
       return running;
@@ -75,9 +87,12 @@ export function openSession({ databaseName, send, pollMs = pollEveryMs }: Sessio
       if (state.contents?.waiting.size) update({ connection: 'checking' });
       const connection = await trySync(device.sync);
       failures = connection === 'up-to-date' ? 0 : failures + 1;
-      await refresh();
-      update({ connection });
-      tabs.postMessage('changed');
+      if (gotNews) {
+        gotNews = false;
+        await refresh();
+        tabs.postMessage('changed');
+      }
+      if (connection !== state.connection) update({ connection });
     } while (runAgain && state.connection === 'up-to-date' && !closed);
   }
 
@@ -94,13 +109,15 @@ export function openSession({ databaseName, send, pollMs = pollEveryMs }: Sessio
   }
 
   function syncWhenBack() {
-    if (document.visibilityState === 'visible') void syncNow();
+    if (document.visibilityState !== 'visible') return;
+    // A sleeping tab may have missed what other tabs announced.
+    void refresh().then(syncNow, () => undefined);
   }
 
   tabs.onmessage = () => void refresh();
   window.addEventListener('online', syncWhenBack);
   document.addEventListener('visibilitychange', syncWhenBack);
-  opening.then(refresh).then(syncNow, () => update({ connection: 'trouble' }));
+  opening.then(refresh).then(syncNow, () => update({ connection: 'no-storage' }));
 
   return {
     getState: () => state,
@@ -128,6 +145,7 @@ export function openSession({ databaseName, send, pollMs = pollEveryMs }: Sessio
       const { device } = await opening;
       await device.dismissRefused(opId);
       await refresh();
+      tabs.postMessage('changed');
     },
 
     syncNow,
@@ -138,7 +156,7 @@ export function openSession({ databaseName, send, pollMs = pollEveryMs }: Sessio
       tabs.close();
       window.removeEventListener('online', syncWhenBack);
       document.removeEventListener('visibilitychange', syncWhenBack);
-      void opening.then(({ store }) => store.close());
+      void opening.then(({ store }) => store.close()).catch(() => undefined);
     },
   };
 }

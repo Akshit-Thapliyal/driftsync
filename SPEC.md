@@ -1,6 +1,6 @@
 # DriftSync: Specification
 
-Status: approved 29 December 2026. No application code exists yet.
+Status: approved 29 December 2026, built, and kept up to date with the code.
 
 ## 1. Summary
 
@@ -39,6 +39,7 @@ DriftSync is an inspection app that works offline, even when the form changes wh
 - F2.6 A record with a missing required answer can be saved. It is marked **Incomplete**, not rejected.
 - F2.7 If the browser refuses persistent storage, the app says that unsynced work could be cleared.
 - F2.8 If the project has expired, local data stays readable and can be downloaded as JSON.
+- F2.9 A half-written inspection is kept in the browser until it is saved or cancelled, together with what was on screen when it was opened.
 
 ### F3. Sync
 
@@ -82,7 +83,7 @@ DriftSync is an inspection app that works offline, even when the form changes wh
 
 - F8.1 One command runs a chosen number of schedules and prints a seed for any failure.
 - F8.2 The same seed and code version always produce the same event trace.
-- F8.3 Faults cover offline periods, lost requests, lost replies, duplicates, delays, reordering, crashes before and after saving, server restarts, wrong clocks, copied devices and forms published mid-run.
+- F8.3 Faults cover offline periods, lost requests, lost replies, duplicates, delays, reordering, crashes before and after saving, server restarts, wrong clocks, copied devices, two tabs on one device and forms published mid-run.
 - F8.4 The lab page runs the same simulator in a Web Worker, shows progress, and can be cancelled.
 - F8.5 The lab can swap in four broken methods: newest clock wins, confirm before saving, no duplicate removal, and drop what cannot be translated. Each is caught by a named check.
 - F8.6 A failure opens a step-by-step timeline showing where data was lost.
@@ -213,8 +214,8 @@ docs/          decisions, bugs found, explanation notes
 | Table | Columns |
 |---|---|
 | `project` | name, head_office_token_hash, field_token_hash, created_at |
-| `forms` | version (primary key), fields_json, changes_json, published_at |
-| `operations` | position (primary key), op_id (unique), body_json, received_at |
+| `forms` | version (primary key), body (the whole version as JSON) |
+| `operations` | position (primary key), op_id (unique), body (the whole operation as JSON), received_at |
 
 Beside the tables, one stored value called `life` holds whether the project is a demo, when it was created and when it was last used. It sets an alarm, and when the alarm rings everything is deleted. It is separate because projects made before Stage 6 have no such columns. Their 30 days start when they are next opened.
 
@@ -251,6 +252,10 @@ All bodies are JSON. Project routes need `Authorization: Bearer <token>`.
 - An operation ID reused with different content is rejected, never overwritten.
 - An operation that names a parent the server has never seen is sent back. Otherwise it could hide an answer that has not been written yet. The device leaves that parent out and sends it again.
 - An operation can name up to 1,000 parents.
+- One reply holds at most 500 operations and about 1 MB. The device asks again until it has everything.
+- A question can have at most 20 choices, all with different words, and one form version at most 50 changes.
+- A refused answer that a person removes from the list is still remembered on the device, because an open form may be built on it.
+- Known limit: anyone with a link can fill that project, or use up the day's free requests. Only user accounts would solve this properly.
 - An operation built on one refused in the same request is sent back. The device points it at whatever the refused one had replaced, then sends it again.
 - For a new form version, the client sends the changes and the server works out the resulting form.
 - An expired project is indistinguishable from an unknown one, so both return 401. The app then explains that the link is wrong or the project has expired.

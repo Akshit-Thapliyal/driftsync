@@ -220,6 +220,8 @@ textarea.input {
 .strip li {
   position: relative;
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   align-items: baseline;
   gap: 0.4rem;
   padding: 0.2rem 0.75rem 0.2rem 1.15rem;
@@ -236,6 +238,16 @@ textarea.input {
   border: 2px solid var(--ink);
   border-radius: 50%;
   background: var(--sheet);
+}
+
+.strip .answer {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Headings take the focus when a screen opens. They are not controls, so no outline. */
+[tabindex='-1']:focus {
+  outline: none;
 }
 
 .strip li.current {

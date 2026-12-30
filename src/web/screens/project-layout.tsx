@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router';
-import { Loading, Message } from '../components/message';
+import { useFocusOnNewScreen } from '../focus-heading';
+import { Loading, Message, StorageBlocked } from '../components/message';
 import { Notices } from '../components/notices';
 import { RecordList } from '../components/record-list';
 import { ConnectionNote } from '../components/save-status';
@@ -126,6 +127,7 @@ function OpenProject({ membership, person }: { membership: Membership; person: s
   const { session, data, connection } = useProjectSession(membership, person);
   const base = `/p/${membership.projectId}`;
   const toReview = data?.records.reduce((sum, record) => sum + record.needsPerson.length, 0) ?? 0;
+  useFocusOnNewScreen();
   const atList = useLocation().pathname.replace(/\/$/, '') === base;
 
   return (
@@ -187,6 +189,7 @@ function FirstLoad({ connection, onRetry }: { connection: Connection; onRetry: (
       </Message>
     );
   }
+  if (connection === 'no-storage') return <StorageBlocked />;
   return (
     <Message title="Connect once to begin" action={{ label: 'Try again', onClick: onRetry }}>
       This browser does not have the form yet. After the first visit it works without a connection.

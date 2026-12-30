@@ -1,10 +1,16 @@
 import { usePageTitle } from '../page-title';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { changeForm } from '../../core/change-form';
 import type { Field, FormChange } from '../../core/form';
 import { AddPanel, ChangePanel, describeType, type PanelKind } from '../components/change-panels';
 import { Message } from '../components/message';
-import { describeChange, measureImpact, useFormDraft, type Impact } from '../form-draft';
+import {
+  describeChange,
+  isPublished,
+  measureImpact,
+  useFormDraft,
+  type Impact,
+} from '../form-draft';
 import { useProject } from '../project-data';
 import { explain, publishForm } from '../server-connection';
 
@@ -21,6 +27,15 @@ export function FormEditorScreen() {
   const [done, setDone] = useState('');
 
   const { changes } = draft;
+  // The server may have published this draft while its reply was lost on the way.
+  const alreadyPublished = isPublished(changes, form);
+  useEffect(() => {
+    if (!alreadyPublished) return;
+    draft.clear();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the news comes from a sync
+    setProblem('');
+    setDone(describePublished(form.version));
+  }, [alreadyPublished, draft, form.version]);
   // Worked out again whenever a newer form arrives, so a kept draft always sits on the latest one.
   const result = useMemo(() => changeForm(forms, changes), [forms, changes]);
   const impact = useMemo(
@@ -44,6 +59,7 @@ export function FormEditorScreen() {
   async function publish() {
     setPublishing(true);
     setProblem('');
+    setDone('');
     let published = '';
     try {
       const { form: next } = await publishForm(membership.projectId, membership.token, {
@@ -51,13 +67,13 @@ export function FormEditorScreen() {
         changes,
       });
       draft.clear();
-      published = `Version ${next.version} is published. Devices get it when they next sync.`;
+      published = describePublished(next.version);
     } catch (error) {
       setProblem(explain(error));
     }
     // Fetches the new version, whether it is ours or the one that got there first.
     await session.syncNow();
-    setDone(published);
+    if (published) setDone(published);
     setPublishing(false);
   }
 
@@ -128,6 +144,10 @@ export function FormEditorScreen() {
       </aside>
     </div>
   );
+}
+
+function describePublished(version: number): string {
+  return `Version ${version} is published. Devices get it when they next sync.`;
 }
 
 function Question(props: {

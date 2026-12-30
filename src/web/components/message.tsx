@@ -32,6 +32,18 @@ export function Message({ title, heading: Heading = 'h1', children, link, action
   );
 }
 
+export function StorageBlocked() {
+  return (
+    <Message
+      title="This browser is blocking storage"
+      action={{ label: 'Reload', onClick: () => location.reload() }}
+    >
+      DriftSync keeps your answers in this browser, so it cannot work without storage. Allow this
+      site to save data in the browser’s settings, or leave private browsing. Then reload.
+    </Message>
+  );
+}
+
 export function Loading({ what }: { what: string }) {
   return (
     <div className="message" role="status">

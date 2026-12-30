@@ -2,7 +2,7 @@ import { usePageTitle } from '../page-title';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { demoHours } from '../../core/expiry';
 import type { TraceEvent } from '../../simulator/trace';
-import { Loading, Message } from '../components/message';
+import { Loading, Message, StorageBlocked } from '../components/message';
 import { describeEvent, Timeline } from '../components/timeline';
 import { SiteHeader } from '../components/site-header';
 import type { Membership } from '../memberships';
@@ -72,6 +72,13 @@ function RunningDemo({ saved, onStart }: RunningProps) {
           Demos are deleted after {demoHours} hours. You can start a new one.
         </Message>
         <StartDemoButton label="Start a new demo" onStart={onStart} />
+      </main>
+    );
+  }
+  if (headOffice.connection === 'no-storage') {
+    return (
+      <main className="page">
+        <StorageBlocked />
       </main>
     );
   }

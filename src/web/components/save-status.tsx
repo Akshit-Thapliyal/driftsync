@@ -32,6 +32,7 @@ export function ConnectionNote({
     offline: `Offline, ${held}`,
     trouble: `The server has a problem, ${held}`,
     'no-access': 'No access',
+    'no-storage': 'Storage is blocked',
   }[connection];
 
   return (

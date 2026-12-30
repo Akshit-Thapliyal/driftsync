@@ -75,8 +75,8 @@ function RefusedAnswer({ operation, reason }: RefusedOperation) {
         in {titleWithRefused(operation.recordId, contents)}. {explainRefusal(reason)}
       </span>
       {asking ? (
-        <span className="actions" role="group" aria-label="Delete this answer?">
-          This is the only copy. Delete it?
+        <div className="confirm" role="group" aria-label="Delete this answer?">
+          <p>This is the only copy. Delete it?</p>
           <button
             className="link-button"
             type="button"
@@ -87,7 +87,7 @@ function RefusedAnswer({ operation, reason }: RefusedOperation) {
           <button className="link-button" type="button" autoFocus onClick={() => setAsking(false)}>
             Keep
           </button>
-        </span>
+        </div>
       ) : (
         <button className="link-button" type="button" onClick={() => setAsking(true)}>
           Remove from this list
