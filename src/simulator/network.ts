@@ -39,7 +39,13 @@ export function createNetwork(tools: {
       }
 
       time.after(timeoutMs, () => reject(new Error('No reply arrived in time.')));
-      trace({ place: from, to: 'server', kind: 'sent', text: `Sends ${opIds.length}`, opIds });
+      trace({
+        place: from,
+        to: 'server',
+        kind: 'sent',
+        text: describeMessage(opIds.length),
+        opIds,
+      });
 
       if (goesWrong(0.12)) {
         trace({ place: from, to: 'server', kind: 'lost', text: 'Request lost', opIds });
@@ -50,4 +56,9 @@ export function createNetwork(tools: {
       if (goesWrong(0.08)) time.after(delay() + random.between(0, 60_000), arrive);
     });
   };
+}
+
+function describeMessage(edits: number): string {
+  if (edits === 0) return 'Asks for news';
+  return edits === 1 ? 'Sends 1 answer' : `Sends ${edits} answers`;
 }

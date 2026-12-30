@@ -14,7 +14,7 @@ This file replaces the original `plan-offline-sync.md`. Each stage may start in 
 | 4. Try to break it | Done | 30 Dec 2026 | `e68dd27` |
 | 5. The form changes | Done | 30 Dec 2026 | `8376943` |
 | Checkpoint review of sync and security | Done | 30 Dec 2026 | See `docs/review.md` |
-| 6. The showpiece | Not started | | |
+| 6. The showpiece | In progress: needs one person to try it | | |
 | 7. Polish and proof | Not started | | |
 | Final review and release | Not started | | |
 
@@ -53,6 +53,12 @@ Added at the end of each stage: changes from the plan, unfinished items and know
 - No critical findings. Findings 1 to 8 are fixed, with the owner's approval. Findings 9 to 14 are open in `docs/review.md`.
 - The stricter simulator found a real bug on seed 5280. See number 14 in `docs/bugs-found.md`.
 - The owner found the first design too plain and chose a new one: "Cutaway" with the ribbons from "Currents". Every existing screen now uses it. See SPEC 9 and `docs/notes/redesign.md`. The first page has the new picture, but the full landing page is still Stage 6.
+
+**Stage 6**
+- Everything is built. The stage becomes Done when one person who has not seen the project finishes the demo without help. The owner arranges this.
+- Finding 9 of the review is fixed too. Findings 10 to 14 are still open.
+- Projects made before this stage get an expiry date only when they are next opened.
+- The simulator now uses question labels in its messages, so visitors can read them. The rules it checks did not change.
 
 ## Definition of done
 
@@ -194,10 +200,10 @@ A separate reviewer agent checks only the sync core, translation, simulator, API
 
 **Tasks**
 
-- [ ] Build the two-device demo, guide and reset (F7), with edits visibly moving through the server and a timeline for every answer.
-- [ ] Build the failure lab with progress, broken methods and timeline (F8.4 to F8.6).
-- [ ] Build the landing page.
-- [ ] Add project expiry and the expired-project screen (F1.4, F2.8).
+- [x] Build the two-device demo, guide and reset (F7), with edits visibly moving through the server and a timeline for every answer.
+- [x] Build the failure lab with progress, broken methods and timeline (F8.4 to F8.6).
+- [x] Build the landing page.
+- [x] Add project expiry and the expired-project screen (F1.4, F2.8).
 
 **Tests:** a browser test of the full guide; lab cancel and failure paths; expiry deletes all project data; the demo at desktop and small-screen sizes.
 

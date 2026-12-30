@@ -49,7 +49,7 @@ export function createServer(tools: {
       new Date(time.now()).toISOString(),
     );
     if ('problem' in result) return;
-    const text = `Form v${result.form.version}: ${describeChange(change)}`;
+    const text = `Form v${result.form.version}: ${describeChange(change, forms.at(-1)?.fields ?? [])}`;
     trace({ place: 'server', kind: 'form-published', text });
   }
 

@@ -1,9 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Link } from 'react-router';
 import { demoHours } from '../../core/expiry';
 import type { TraceEvent } from '../../simulator/trace';
 import { Loading, Message } from '../components/message';
 import { describeEvent, Timeline } from '../components/timeline';
+import { SiteHeader } from '../components/site-header';
 import type { Membership } from '../memberships';
 import { useSessionView } from '../project-data';
 import { DevicePanel } from './device-panel';
@@ -26,15 +26,7 @@ export function DemoScreen() {
   const [saved, setSaved] = useState(readDemo);
   return (
     <div className="demo">
-      <header className="bar">
-        <Link className="brand" to="/">
-          DriftSync
-        </Link>
-        <p className="bar-project">Demo</p>
-        <nav aria-label="Site">
-          <Link to="/lab">Failure lab</Link>
-        </nav>
-      </header>
+      <SiteHeader title="Demo" link={{ to: '/lab', label: 'Failure lab' }} />
       {saved ? (
         <RunningDemo key={saved.projectId} saved={saved} onStart={setSaved} />
       ) : (

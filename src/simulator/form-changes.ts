@@ -5,37 +5,47 @@ import type { Random } from './random';
 export function inventChange(forms: FormVersion[], random: Random): FormChange {
   const fields = forms.at(-1)?.fields ?? [];
   // Unique, because the version number is different every time something is published.
-  const id = (name: string) => `${name}-v${forms.length + 1}`;
+  const version = forms.length + 1;
+  const id = (name: string) => `${name}-v${version}`;
   const texts = fields.filter((field) => field.type === 'text');
   const choices = fields.filter((field) => field.type === 'choice');
 
   const possible: (() => FormChange)[] = [
-    () => ({ kind: 'rename', fieldId: random.pick(fields).id, label: `Renamed ${id('q')}` }),
-    () => ({ kind: 'add', field: inventField(id('new'), random) }),
+    () => {
+      const field = random.pick(fields);
+      return { kind: 'rename', fieldId: field.id, label: `${field.label} (reworded)` };
+    },
+    () => ({ kind: 'add', field: inventField(id('new'), `Extra question ${version}`, random) }),
   ];
   if (fields.length > 3) {
     possible.push(() => ({ kind: 'remove', fieldId: random.pick(fields).id }));
   }
   if (texts.length > 0 && fields.length < 12) {
-    possible.push(() => ({
-      kind: 'split',
-      fieldId: random.pick(texts).id,
-      into: [
-        { id: id('left'), label: `Left ${id('q')}` },
-        { id: id('right'), label: `Right ${id('q')}` },
-      ],
-    }));
+    possible.push(() => {
+      const field = random.pick(texts);
+      return {
+        kind: 'split',
+        fieldId: field.id,
+        into: [
+          { id: id('left'), label: `${field.label}, part 1` },
+          { id: id('right'), label: `${field.label}, part 2` },
+        ],
+      };
+    });
   }
   if (choices.length > 0) possible.push(() => replaceOneChoice(random.pick(choices), id, random));
   return random.pick(possible)();
 }
 
-function inventField(id: string, random: Random): Field {
+function inventField(id: string, label: string, random: Random): Field {
   const type = random.pick(['text', 'number', 'choice'] as const);
-  const choices = ['yes', 'no', 'unsure'].map((label) => ({ id: `${id}-${label}`, label }));
+  const choices = ['Yes', 'No', 'Unsure'].map((choice) => ({
+    id: `${id}-${choice.toLowerCase()}`,
+    label: choice,
+  }));
   return {
     id,
-    label: `Question ${id}`,
+    label,
     type,
     required: random.chance(0.5),
     choices: type === 'choice' ? choices : [],
@@ -46,8 +56,8 @@ function inventField(id: string, random: Random): Field {
 function replaceOneChoice(field: Field, id: (name: string) => string, random: Random): FormChange {
   const old = random.pick(field.choices);
   const added = [
-    { id: id('choice-a'), label: `Choice ${id('a')}` },
-    { id: id('choice-b'), label: `Choice ${id('b')}` },
+    { id: id('choice-a'), label: `New choice ${id('a')}` },
+    { id: id('choice-b'), label: `New choice ${id('b')}` },
   ];
   return {
     kind: 'replace-choices',
@@ -62,17 +72,20 @@ function replaceOneChoice(field: Field, id: (name: string) => string, random: Ra
   }
 }
 
-export function describeChange(change: FormChange): string {
+/** `fields` are the questions from before the change. */
+export function describeChange(change: FormChange, fields: Field[]): string {
+  const nameOf = (fieldId: string) =>
+    `“${fields.find(({ id }) => id === fieldId)?.label ?? fieldId}”`;
   switch (change.kind) {
     case 'rename':
-      return `${change.fieldId} renamed`;
+      return `${nameOf(change.fieldId)} is reworded`;
     case 'add':
-      return `${change.field.id} added`;
+      return `“${change.field.label}” is added`;
     case 'remove':
-      return `${change.fieldId} removed`;
+      return `${nameOf(change.fieldId)} is removed`;
     case 'split':
-      return `${change.fieldId} split in two`;
+      return `${nameOf(change.fieldId)} is split in two`;
     case 'replace-choices':
-      return `choices of ${change.fieldId} replaced`;
+      return `a choice of ${nameOf(change.fieldId)} is replaced`;
   }
 }

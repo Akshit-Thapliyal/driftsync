@@ -1,3 +1,4 @@
+import { describeAnswer } from '../core/answers';
 import type { DeviceContents } from '../core/device-store';
 import type { Operation } from '../core/operation';
 import type { FormVersion } from '../core/form';
@@ -160,6 +161,9 @@ function checkNoSilentLoss(
 
   return accepted.flatMap(([edit, { operation }]) => {
     const { author, recordId, value } = operation;
+    const allFields = forms.flatMap(({ fields }) => fields);
+    const field = allFields.find(({ id }) => id === operation.fieldId);
+    const answer = field ? describeAnswer(value, field) : value;
     const lostFrom = placesOf(operation).filter((fieldId) => {
       const key = `${recordId}/${fieldId}/${edit}`;
       return !onScreen.has(key) && !replacedKnowingly.has(key);
@@ -167,7 +171,7 @@ function checkNoSilentLoss(
     return lostFrom.map((fieldId) =>
       fail(
         'no-silent-loss',
-        `"${value ?? 'cleared'}" by ${author} disappeared from ${fieldId}`,
+        `“${answer}” by ${author} disappeared from “${allFields.find(({ id }) => id === fieldId)?.label}”`,
         edit,
       ),
     );

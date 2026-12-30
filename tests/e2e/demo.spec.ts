@@ -103,3 +103,9 @@ test('a demo that has been deleted offers a new one', async ({ page }) => {
   await expect(page.getByText('This demo has ended')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start a new demo' })).toBeVisible();
 });
+
+test('one click on the first page starts the demo', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try the demo' }).click();
+  await expect(page.getByRole('heading', { name: 'Take both devices offline' })).toBeVisible();
+});

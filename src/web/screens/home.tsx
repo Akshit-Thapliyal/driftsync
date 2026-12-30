@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { unusedDays } from '../../core/expiry';
+import { Explanation } from './explanation';
 import { BuildingScene } from '../drawings/building-scene';
 import { UpdateNotice } from '../components/notices';
+import { readDemo } from '../demo/saved-demo';
+import { StartDemoButton } from '../demo/start-demo-button';
 import { listMemberships, saveMembership } from '../memberships';
 import { createProject, explain } from '../server-connection';
 
@@ -45,6 +48,16 @@ export function HomeScreen() {
             Fill in safety checks anywhere. When everyone reconnects, no answer is lost, even if the
             form changed.
           </p>
+          <div className="actions">
+            {readDemo() ? (
+              <Link className="button" to="/demo">
+                Go back to your demo
+              </Link>
+            ) : (
+              <StartDemoButton label="Try the demo" onStart={() => void navigate('/demo')} />
+            )}
+            <Link to="/lab">Try to break it</Link>
+          </div>
           <section className="sheet home-start" aria-labelledby="start-title">
             <h2 id="start-title">Start a project</h2>
             <form onSubmit={(event) => void start(event)}>
@@ -90,6 +103,7 @@ export function HomeScreen() {
           </ul>
         </section>
       )}
+      <Explanation />
     </main>
   );
 }

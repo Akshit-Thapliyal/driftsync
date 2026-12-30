@@ -856,3 +856,118 @@ body:has(.ask-name) {
 .connection:not(.waiting) {
   padding-inline: 0;
 }
+
+/* The explanation under the first picture on the home page. */
+.explanation {
+  display: grid;
+  gap: clamp(2.5rem, 6vw, 5rem);
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+}
+
+.explain-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 1.5rem clamp(2rem, 6vw, 5rem);
+  align-items: center;
+}
+
+.explanation h2 {
+  margin-bottom: 0.75rem;
+  font-size: var(--step-2);
+}
+
+.explain-picture {
+  container-type: inline-size;
+}
+
+.explain-picture .choice-picture {
+  width: 100%;
+  margin: 0;
+  border-radius: var(--radius-large);
+}
+
+.explain-picture .ribbons {
+  margin-block: 0;
+}
+
+.explain-meet {
+  position: relative;
+  width: fit-content;
+  margin: 0.75rem auto 0;
+  padding: 0.6rem 1.4rem;
+  border-radius: 2rem;
+  background: var(--sky);
+  font-weight: 700;
+}
+
+.ribbons + .explain-meet {
+  margin-top: 0;
+}
+
+.explain-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.explain-change {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.explain-change > div {
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+
+.explain-change > div:first-child {
+  grid-column: 1 / -1;
+  background: var(--sky);
+}
+
+.explain-change dt {
+  color: var(--ink-soft);
+}
+
+.explain-change dd {
+  font-weight: 700;
+}
+
+.explain-lab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border-radius: var(--radius-large);
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+.explain-lab > div {
+  flex: 1 1 20rem;
+  max-width: 44rem;
+}
+
+.explain-lab .button {
+  border-color: var(--sheet);
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+.explain-lab .button:hover {
+  background: var(--sky);
+}
+
+.explain-lab .button:focus-visible {
+  outline-color: var(--sky);
+}
+
+@media (max-width: 52rem) {
+  .explain-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

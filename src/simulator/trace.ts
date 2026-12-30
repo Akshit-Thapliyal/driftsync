@@ -21,4 +21,6 @@ export type TraceEvent = {
     | 'form-published';
   text: string;
   opIds?: string[];
+  /** For a saved answer: which questions it answered, as "record/question". */
+  questions?: string[];
 };

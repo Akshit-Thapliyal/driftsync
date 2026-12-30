@@ -3,6 +3,7 @@ import { Message } from './components/message';
 import { DemoScreen } from './demo/demo-screen';
 import { EditRecordScreen } from './screens/edit-record';
 import { FormEditorScreen } from './screens/form-editor';
+import { LabScreen } from './lab/lab-screen';
 import { HomeScreen } from './screens/home';
 import { NewRecordScreen } from './screens/new-record';
 import { ProjectLayout } from './screens/project-layout';
@@ -15,6 +16,7 @@ export function App() {
     <Routes>
       <Route index element={<HomeScreen />} />
       <Route path="demo" element={<DemoScreen />} />
+      <Route path="lab" element={<LabScreen />} />
       <Route path="p/:projectId" element={<ProjectLayout />}>
         <Route index element={<NoRecordChosen />} />
         <Route path="new" element={<NewRecordScreen />} />

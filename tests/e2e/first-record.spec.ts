@@ -43,7 +43,13 @@ test('a wrong link explains itself', async ({ page }) => {
 
 test('a project can be created using only the keyboard', async ({ page }) => {
   await page.goto('/');
-  await page.keyboard.press('Tab');
+  const name = page.getByLabel('Project name');
+  // The demo buttons come first, so it takes a few presses to get here.
+  for (let presses = 0; presses < 5; presses++) {
+    await page.keyboard.press('Tab');
+    if (await name.evaluate((field) => field === document.activeElement)) break;
+  }
+  await expect(name).toBeFocused();
   await page.keyboard.type('Keyboard project');
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Your name')).toBeVisible();

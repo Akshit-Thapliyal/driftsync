@@ -1,4 +1,5 @@
 import type { SyncRequest, SyncResponse } from '../core/api';
+import { describeAnswer } from '../core/answers';
 import { createDevice, type AnswerChange } from '../core/device';
 import type { DeviceStore } from '../core/device-store';
 import type { Field } from '../core/form';
@@ -14,6 +15,10 @@ import { editKey, questionsAfter, type Witness } from './witness';
 const hour = 3_600_000;
 const names = ['Asha', 'Ravi', 'Meera', 'Dev'];
 const words = ['Lakeview', 'Harbour Mill', 'Old Post Office', 'Canal House', 'Meera Rao', 'Mira'];
+
+export function nameOfPerson(number: number): string {
+  return names[number] ?? `Person ${number}`;
+}
 
 export type SimulatedDevice = ReturnType<typeof createSimulatedDevice>;
 
@@ -31,11 +36,18 @@ export function createSimulatedDevice(tools: {
   hasFaults: () => boolean;
 }) {
   const { number, disk, method, random, time, witness, send, trace, hasFaults } = tools;
-  const name = names[number] ?? `Person ${number}`;
+  const name = nameOfPerson(number);
 
   let online = true;
   let clockError = random.chance(0.5) ? random.between(-72 * hour, 72 * hour) : 0;
   let app = startApp();
+  if (clockError !== 0) traceClock();
+
+  function traceClock(): void {
+    const hours = Math.round(clockError / hour);
+    const text = `Clock is ${Math.abs(hours)} h ${hours < 0 ? 'behind' : 'ahead'}`;
+    trace({ place: number, kind: 'clock-changed', text });
+  }
 
   /** One run of the app, from opening it until it is closed or crashes. */
   function startApp() {
@@ -139,12 +151,16 @@ export function createSimulatedDevice(tools: {
       );
       if (added.length === 0) return;
       witness.write(number, added, seen);
-      const what = added.map(({ fieldId, value }) => `${fieldId} = ${value ?? 'cleared'}`);
+      const what = added.map(({ fieldId, value }) => {
+        const field = fields.find(({ id }) => id === fieldId);
+        return field ? `${field.label}: ${describeAnswer(value, field)}` : fieldId;
+      });
       trace({
         place: number,
         kind: 'saved',
         text: what.join(', '),
         opIds: added.map(({ opId }) => opId),
+        questions: added.map(({ fieldId }) => `${recordId}/${fieldId}`),
       });
     }
   }
@@ -206,8 +222,7 @@ export function createSimulatedDevice(tools: {
 
     changeClock(): void {
       clockError = random.between(-72 * hour, 72 * hour);
-      const hours = Math.round(clockError / hour);
-      trace({ place: number, kind: 'clock-changed', text: `Clock is wrong by ${hours} h` });
+      traceClock();
     },
 
     reconnect(): void {

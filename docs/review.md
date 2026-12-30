@@ -2,7 +2,7 @@
 
 Done on 30 December 2026 against commit `09e5add`, by a separate reviewer agent that did not write the code. It covered the sync core, translation, simulator, API, storage and security.
 
-**Result:** no critical findings, 2 high and 12 lower. Findings 1 to 8 are fixed. Findings 9 to 14 are open.
+**Result:** no critical findings, 2 high and 12 lower. Findings 1 to 9 are fixed. Findings 10 to 14 are open.
 
 **Checked** says how the author confirmed a finding afterwards. "Reviewer only" means it has not been repeated.
 
@@ -18,6 +18,7 @@ Done on 30 December 2026 against commit `09e5add`, by a separate reviewer agent 
 | 6 | Medium | The date box accepted a five-digit year, which the server refused. `field-input.tsx` | The form uses the server's own rule |
 | 7 | Medium | The simulator checked that edits were visible, not that values were right. `simulator/checks.ts` | A seventh rule compares every answer with a separate calculation in `expected.ts`. Copied devices were added |
 | 8 | Medium | No test noticed if the inspection form sent no `parents`. `record-form.tsx` | A browser test, shown to fail for both kinds of damage the reviewer tried |
+| 9 | Low to medium | One IPv6 home connection has many addresses, so one person could use up the daily limit of 500 new projects. `worker.ts` | IPv6 is counted by network, and the daily limit has its own message. Fixed in Stage 6 |
 
 Each bug had a failing test first. See `bugs-found.md`. Fixing finding 7 led to one more real bug, number 14 there.
 
@@ -25,7 +26,6 @@ Each bug had a failing test first. See `bugs-found.md`. Fixing finding 7 led to 
 
 | # | Severity | Finding | Suggested fix | Checked |
 |---|---|---|---|---|
-| 9 | Low to medium | One IPv6 home connection has many addresses, so one person could use up the daily limit of 500 new projects. `worker.ts` | Count IPv6 by network. Give the daily limit its own message | By reading |
 | 10 | Low | Two hand-made edits that name each other as parents both disappear. `merge.ts` | Accept only parents the server already has. Design together with 5 | Repeated |
 | 11 | Low | A conflict with more than 50 different edits cannot be settled. `operation.ts` | Raise the limit or settle in steps | Limit repeated |
 | 12 | Low | The publish preview can show too few answers for review if the same draft also removes one. `form-draft.ts` | Count new items instead of the difference | Reviewer only |
