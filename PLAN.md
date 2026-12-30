@@ -16,7 +16,7 @@ This file replaces the original `plan-offline-sync.md`. Each stage may start in 
 | Checkpoint review of sync and security | Done | 30 Dec 2026 | See `docs/review.md` |
 | 6. The showpiece | In progress: needs one person to try it | | |
 | 7. Polish and proof | In progress: needs feedback from five people | | |
-| Final review and release | Not started | | |
+| Final review and release | In progress: findings wait for approval | | |
 
 Statuses: Not started, In progress, Blocked, Done.
 
@@ -248,11 +248,11 @@ A separate reviewer agent checks only the sync core, translation, simulator, API
 
 **Part 1: Review, with no edits**
 
-- [ ] A subagent that did not write the code reviews the whole project against `SPEC.md`, as a strict senior engineer.
-- [ ] It covers missing requirements, bugs, security, performance, accessibility, weak tests and inconsistent UI.
-- [ ] It runs the tests, simulator and app itself instead of trusting the notes.
-- [ ] Save findings in `docs/review.md`, ranked critical, high, medium or low. Each has a file and line, evidence or steps to reproduce, and a suggested fix. Uncertain findings are marked as such.
-- [ ] Check each finding, show the list to the owner, then **stop for approval**.
+- [x] A subagent that did not write the code reviews the whole project against `SPEC.md`, as a strict senior engineer.
+- [x] It covers missing requirements, bugs, security, performance, accessibility, weak tests and inconsistent UI.
+- [x] It runs the tests, simulator and app itself instead of trusting the notes.
+- [x] Save findings in `docs/review.md`, ranked critical, high, medium or low. Each has a file and line, evidence or steps to reproduce, and a suggested fix. Uncertain findings are marked as such.
+- [x] Check each finding, show the list to the owner, then **stop for approval**.
 
 **Part 2: Fix and release, after approval**
 
