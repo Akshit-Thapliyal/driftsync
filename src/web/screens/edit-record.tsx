@@ -1,3 +1,4 @@
+import { usePageTitle } from '../page-title';
 import { useNavigate, useParams } from 'react-router';
 import { RecordForm } from '../components/record-form';
 import { useProject } from '../project-data';
@@ -9,6 +10,7 @@ export function EditRecordScreen() {
   const navigate = useNavigate();
   const record = records.find((candidate) => candidate.recordId === recordId);
   const back = `/p/${membership.projectId}/records/${recordId}`;
+  usePageTitle(`Edit ${record?.title ?? 'inspection'}`);
   if (!record) return <RecordNotHere />;
 
   return (

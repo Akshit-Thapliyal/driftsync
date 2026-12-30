@@ -1,3 +1,4 @@
+import './strict-zod';
 import '@fontsource-variable/figtree';
 import '@fontsource/atkinson-hyperlegible-mono/400.css';
 import './styles/base.css';

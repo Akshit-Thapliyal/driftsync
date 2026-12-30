@@ -1,3 +1,4 @@
+import { usePageTitle } from '../page-title';
 import { useState } from 'react';
 import { unusedDays } from '../../core/expiry';
 import { Message } from '../components/message';
@@ -7,6 +8,7 @@ import { useProject } from '../project-data';
 export function ShareScreen() {
   const { membership } = useProject();
   const { links, projectId } = membership;
+  usePageTitle('Project links');
   if (!links) {
     return (
       <Message title="Links are not stored here">

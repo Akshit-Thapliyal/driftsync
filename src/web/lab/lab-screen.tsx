@@ -1,3 +1,4 @@
+import { usePageTitle } from '../page-title';
 import { useState } from 'react';
 import { ruleNames } from '../../simulator/checks';
 import { methods } from '../../simulator/methods';
@@ -9,8 +10,9 @@ import { useLab, type LabRun } from './use-lab';
 
 const daysPerRun = 500;
 
-export function LabScreen() {
+export default function LabScreen() {
   const { run, start, cancel } = useLab();
+  usePageTitle('Failure lab');
   const [method, setMethod] = useState('driftsync');
   const [replay, setReplay] = useState<Replay | null>(null);
   const isRunning = run?.state === 'running';

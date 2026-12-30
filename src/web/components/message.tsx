@@ -4,17 +4,19 @@ import { BuildingIcon } from '../drawings/building-icon';
 
 type Props = {
   title: string;
+  /** Use h2 where the page already has a main heading. */
+  heading?: 'h1' | 'h2';
   children?: ReactNode;
   link?: { to: string; label: string };
   action?: { label: string; onClick: () => void };
 };
 
 /** One shape for every empty, error and "nothing here" moment. */
-export function Message({ title, children, link, action }: Props) {
+export function Message({ title, heading: Heading = 'h1', children, link, action }: Props) {
   return (
     <div className="message">
       <BuildingIcon />
-      <h1>{title}</h1>
+      <Heading>{title}</Heading>
       {children && <p>{children}</p>}
       {action && (
         <button className="button" type="button" onClick={action.onClick}>

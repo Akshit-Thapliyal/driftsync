@@ -1,3 +1,4 @@
+import { usePageTitle } from '../page-title';
 import { Link } from 'react-router';
 import { AnswerRow } from '../components/answer-row';
 import { Message } from '../components/message';
@@ -6,6 +7,7 @@ import { useProject } from '../project-data';
 /** Everything the app refused to guess, in one place. */
 export function ReviewScreen() {
   const { membership, records } = useProject();
+  usePageTitle('Review');
   const base = `/p/${membership.projectId}`;
   const waiting = records.filter((record) => record.needsPerson.length > 0);
 

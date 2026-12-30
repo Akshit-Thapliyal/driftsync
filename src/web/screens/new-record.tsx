@@ -1,3 +1,4 @@
+import { usePageTitle } from '../page-title';
 import { useNavigate } from 'react-router';
 import { RecordForm } from '../components/record-form';
 import { useProject } from '../project-data';
@@ -6,6 +7,7 @@ export function NewRecordScreen() {
   const { form, membership, person, session } = useProject();
   const navigate = useNavigate();
   const base = `/p/${membership.projectId}`;
+  usePageTitle('New inspection');
 
   return (
     <>

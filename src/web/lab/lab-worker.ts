@@ -1,3 +1,4 @@
+import '../strict-zod';
 import { methods } from '../../simulator/methods';
 import { runSchedule } from '../../simulator/run';
 

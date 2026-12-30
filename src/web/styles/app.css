@@ -476,7 +476,7 @@
   }
 }
 
-.message h1 {
+.message :is(h1, h2) {
   font-size: var(--step-2);
 }
 
@@ -900,8 +900,10 @@ body:has(.ask-name) {
   font-weight: 700;
 }
 
-.ribbons + .explain-meet {
-  margin-top: 0;
+@container (min-width: 32rem) {
+  .explain-meet {
+    margin-top: 0;
+  }
 }
 
 .explain-pair {

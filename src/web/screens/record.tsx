@@ -1,3 +1,4 @@
+import { usePageTitle } from '../page-title';
 import { Link, useParams } from 'react-router';
 import { AnswerRow, ArchivedRow } from '../components/answer-row';
 import { Message } from '../components/message';
@@ -9,6 +10,7 @@ export function RecordScreen() {
   const { membership, records } = useProject();
   const record = records.find((candidate) => candidate.recordId === recordId);
   const base = `/p/${membership.projectId}`;
+  usePageTitle(record?.title ?? 'Inspection not here');
   if (!record) return <RecordNotHere />;
 
   return (
@@ -60,8 +62,10 @@ export function RecordNotHere() {
 
 export function NoRecordChosen() {
   const { membership, records } = useProject();
+  usePageTitle('Inspections');
   return (
     <Message
+      heading="h2"
       title={records.length === 0 ? 'Record your first building' : 'Choose an inspection'}
       link={{ to: `/p/${membership.projectId}/new`, label: 'New inspection' }}
     >

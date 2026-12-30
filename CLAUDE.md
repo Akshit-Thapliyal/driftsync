@@ -20,6 +20,7 @@ Created in Stage 1 unless noted. Keep this list accurate.
 - `npm run test:e2e`: Playwright browser tests
 - `npm run simulate -- --runs 1000`: run the simulator (Stage 4)
 - `npm run simulate -- --seed 42`: replay one seed (Stage 4)
+- `npm run measure`: time the targets in `SPEC.md` 10; the sync part uses the live site
 - `npm run build`: production build
 - `npm run deploy`: deploy to Cloudflare; normally CI does this
 

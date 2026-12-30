@@ -3,6 +3,7 @@ import { expectAccessible, expectNoSidewaysScroll } from './helpers';
 
 test('the real sync code passes every simulated day', async ({ page }) => {
   await page.goto('/lab');
+  await expect(page.getByRole('heading', { name: 'Try to lose an answer' })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Run 500 days' }).click();
   await expect(page.getByRole('progressbar', { name: 'Days finished' })).toBeVisible();

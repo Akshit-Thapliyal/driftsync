@@ -1,3 +1,4 @@
+import { usePageTitle } from '../page-title';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { demoHours } from '../../core/expiry';
 import type { TraceEvent } from '../../simulator/trace';
@@ -22,8 +23,9 @@ const lanes = [
   { place: 2, name: 'Head office' },
 ];
 
-export function DemoScreen() {
+export default function DemoScreen() {
   const [saved, setSaved] = useState(readDemo);
+  usePageTitle('Demo');
   return (
     <div className="demo">
       <SiteHeader title="Demo" link={{ to: '/lab', label: 'Failure lab' }} />

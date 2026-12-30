@@ -1,3 +1,4 @@
+import { usePageTitle } from '../page-title';
 import { useMemo, useState } from 'react';
 import { changeForm } from '../../core/change-form';
 import type { Field, FormChange } from '../../core/form';
@@ -13,6 +14,7 @@ export function FormEditorScreen() {
   const { contents, form, membership, session } = useProject();
   const { forms, operations } = contents;
   const draft = useFormDraft(membership.projectId);
+  usePageTitle('Form');
   const [open, setOpen] = useState<OpenPanel>(null);
   const [publishing, setPublishing] = useState(false);
   const [problem, setProblem] = useState('');

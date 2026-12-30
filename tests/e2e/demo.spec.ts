@@ -20,6 +20,7 @@ async function change(page: Page, person: 'Asha' | 'Ravi', edit: () => Promise<v
 
 test('a visitor finishes the demo by hand, and no answer is lost', async ({ page }) => {
   await page.goto('/demo');
+  await expect(page.getByRole('button', { name: 'Start the demo' })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Start the demo' }).click();
   await expect(page.getByRole('heading', { name: 'Take both devices offline' })).toBeVisible();
