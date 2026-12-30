@@ -15,6 +15,8 @@ import { openSession, type Connection, type Session } from './session';
 
 export type ProjectData = {
   membership: Membership;
+  /** Written next to every answer saved here. */
+  person: string;
   session: Session;
   connection: Connection;
   contents: DeviceContents;
@@ -30,12 +32,13 @@ export function useProject(): ProjectData {
   return data;
 }
 
+type SessionView = { data: ProjectData | null; connection: Connection };
+
 /** Opens this project's on-device data and keeps it in sync while the screen is open. */
-export function useProjectSession(membership: Membership): {
-  session: Session | null;
-  data: ProjectData | null;
-  connection: Connection;
-} {
+export function useProjectSession(
+  membership: Membership,
+  person: string,
+): SessionView & { session: Session | null } {
   const { projectId, token } = membership;
   const [session, setSession] = useState<Session | null>(null);
 
@@ -49,6 +52,15 @@ export function useProjectSession(membership: Membership): {
     return () => opened.close();
   }, [projectId, token]);
 
+  return { session, ...useSessionView(session, membership, person) };
+}
+
+/** What one device's data looks like to the person using it. */
+export function useSessionView(
+  session: Session | null,
+  membership: Membership,
+  person: string,
+): SessionView {
   const state = useSyncExternalStore(session?.subscribe ?? never, session?.getState ?? noState);
   const contents = state?.contents ?? null;
   const connection = state?.connection ?? 'checking';
@@ -60,8 +72,8 @@ export function useProjectSession(membership: Membership): {
       : null;
   }, [contents]);
 
-  const data = view && session ? { ...view, membership, session, connection } : null;
-  return { session, data, connection };
+  const data = view && session ? { ...view, membership, person, session, connection } : null;
+  return { data, connection };
 }
 
 const never = () => () => undefined;

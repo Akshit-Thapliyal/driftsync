@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router';
 import { Message } from './components/message';
+import { DemoScreen } from './demo/demo-screen';
 import { EditRecordScreen } from './screens/edit-record';
 import { FormEditorScreen } from './screens/form-editor';
 import { HomeScreen } from './screens/home';
@@ -13,6 +14,7 @@ export function App() {
   return (
     <Routes>
       <Route index element={<HomeScreen />} />
+      <Route path="demo" element={<DemoScreen />} />
       <Route path="p/:projectId" element={<ProjectLayout />}>
         <Route index element={<NoRecordChosen />} />
         <Route path="new" element={<NewRecordScreen />} />

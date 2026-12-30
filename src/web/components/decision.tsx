@@ -5,14 +5,13 @@ import type { FieldAnswer } from '../../core/records';
 import type { Effect } from '../../core/translate';
 import { ChoicePicture, hasPicture } from '../drawings/choice-picture';
 import { MeetingRibbons } from '../drawings/meeting-ribbons';
-import { readPerson } from '../memberships';
 import { useProject } from '../project-data';
 import { explain } from '../server-connection';
 import { FieldInput, textToAnswer } from './field-input';
 
 /** Lets a person settle a field. Their choice is saved as a normal edit that has seen every side. */
 export function Decision({ recordId, answer }: { recordId: string; answer: FieldAnswer }) {
-  const { form, session } = useProject();
+  const { form, person, session } = useProject();
   // Frozen while the person types, like the inspection form. If another answer arrives meanwhile,
   // they have not taken it into account, so their decision must not replace it.
   const [typing, setTyping] = useState(() =>
@@ -37,7 +36,7 @@ export function Decision({ recordId, answer }: { recordId: string; answer: Field
       await session.save({
         recordId,
         formVersion: seen.form.version,
-        author: readPerson(),
+        author: person,
         changes: [{ fieldId: field.id, value, parents: current.map((effect) => effect.opId) }],
       });
       setTyping(null);

@@ -79,7 +79,7 @@ export function ProjectLayout() {
     );
   }
   if (!person) return <AskName project={membership.name} onDone={setPerson} />;
-  return <OpenProject key={membership.projectId} membership={membership} />;
+  return <OpenProject key={membership.projectId} membership={membership} person={person} />;
 }
 
 function AskName({ project, onDone }: { project: string; onDone: (name: string) => void }) {
@@ -122,8 +122,8 @@ function AskName({ project, onDone }: { project: string; onDone: (name: string) 
   );
 }
 
-function OpenProject({ membership }: { membership: Membership }) {
-  const { session, data, connection } = useProjectSession(membership);
+function OpenProject({ membership, person }: { membership: Membership; person: string }) {
+  const { session, data, connection } = useProjectSession(membership, person);
   const base = `/p/${membership.projectId}`;
   const toReview = data?.records.reduce((sum, record) => sum + record.needsPerson.length, 0) ?? 0;
   const atList = useLocation().pathname.replace(/\/$/, '') === base;

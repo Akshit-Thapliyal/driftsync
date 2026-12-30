@@ -1,12 +1,11 @@
 import { useNavigate, useParams } from 'react-router';
 import { RecordForm } from '../components/record-form';
-import { readPerson } from '../memberships';
 import { useProject } from '../project-data';
 import { RecordNotHere } from './record';
 
 export function EditRecordScreen() {
   const { recordId = '' } = useParams();
-  const { form, membership, records, session } = useProject();
+  const { form, membership, person, records, session } = useProject();
   const navigate = useNavigate();
   const record = records.find((candidate) => candidate.recordId === recordId);
   const back = `/p/${membership.projectId}/records/${recordId}`;
@@ -24,7 +23,7 @@ export function EditRecordScreen() {
         answers={record.answers}
         saveLabel="Save changes"
         onSave={async (changes, formVersion) => {
-          await session.save({ recordId, formVersion, changes, author: readPerson() });
+          await session.save({ recordId, formVersion, changes, author: person });
           await navigate(back);
         }}
         onCancel={() => void navigate(back)}
