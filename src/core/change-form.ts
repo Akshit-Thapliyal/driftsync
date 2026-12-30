@@ -81,7 +81,10 @@ function checkChoices(
   const kept = new Set(choices.map((choice) => choice.id));
   if (kept.size !== choices.length) return `Two choices in "${field.label}" are the same.`;
 
-  const current = new Set(field.choices.map((choice) => choice.id));
+  const current = new Map(field.choices.map((choice) => [choice.id, choice.label]));
+  // Old answers point at the choice, so new words would change what people already said.
+  const reworded = choices.find(({ id, label }) => current.has(id) && current.get(id) !== label);
+  if (reworded) return `Add "${reworded.label}" as a new choice, and retire the old one.`;
   if (choices.some(({ id }) => !current.has(id) && usedIds.has(`${field.id}/${id}`))) {
     return 'Each new choice needs its own new ID.';
   }

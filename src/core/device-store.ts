@@ -37,12 +37,24 @@ export type DeviceStore = {
 /** What a store must change when a reply arrives. Shared, so every store behaves the same. */
 export type ReplyPlan = {
   synced: Operation[];
-  /** Waiting edits that were built on a refused one and now point at what it replaced. */
+  /** Waiting edits that were built on a refused or unknown one, with their parents put right. */
   corrected: Operation[];
   refused: RefusedOperation[];
   /** Another copy of this device used the same IDs, for example a cloned browser profile. */
   needsNewDeviceId: boolean;
 };
+
+/** Which of this device's own edits `planReply` needs to look at. */
+export function editsToLookUp(reply: SyncResponse, waiting: Operation[]): string[] {
+  const unknown = new Set(
+    reply.results.filter(({ reason }) => reason === 'parent_unknown').map(({ opId }) => opId),
+  );
+  const theirParents = waiting.filter(({ opId }) => unknown.has(opId));
+  return [
+    ...[...reply.results, ...reply.operations].map(({ opId }) => opId),
+    ...theirParents.flatMap(({ parents }) => parents),
+  ];
+}
 
 export function planReply(
   reply: SyncResponse,
@@ -55,12 +67,18 @@ export function planReply(
 ): ReplyPlan {
   const synced = new Map<string, Operation>();
   const refused = new Map<string, RefusedOperation>();
+  const withUnknownParent = new Set<string>();
   let copyFound = false;
 
   for (const { opId, outcome, reason = 'unknown' } of reply.results) {
     const operation = local.find(opId);
     // An edit built on a refused one keeps waiting. It is corrected below.
     if (!operation || reason === 'parent_refused') continue;
+    // The person has already dismissed that parent. If all are here, leaving one out cannot help.
+    if (reason === 'parent_unknown' && !operation.parents.every(local.find)) {
+      withUnknownParent.add(opId);
+      continue;
+    }
     if (outcome === 'rejected') refused.set(opId, { operation, reason });
     else synced.set(opId, operation);
   }
@@ -79,12 +97,15 @@ export function planReply(
   const corrected = local.waiting
     .filter(({ opId, parents }) => {
       const stillWaiting = !refused.has(opId) && !synced.has(opId);
-      return stillWaiting && parents.some((parent) => refused.has(parent));
+      const needsChange =
+        withUnknownParent.has(opId) || parents.some((parent) => refused.has(parent));
+      return stillWaiting && needsChange;
     })
-    .map((operation) => ({
-      ...operation,
-      parents: replaceRefusedParents(operation.parents, refusals),
-    }));
+    .map((operation) => {
+      const parents = replaceRefusedParents(operation.parents, refusals);
+      const known = parents.filter(local.find);
+      return { ...operation, parents: withUnknownParent.has(operation.opId) ? known : parents };
+    });
 
   return {
     synced: [...synced.values()],

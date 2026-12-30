@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { z } from 'zod';
 import { changeForm } from '../core/change-form';
-import { formChangeSchema, type FormChange, type FormVersion } from '../core/form';
+import { formChangeSchema, type Field, type FormChange, type FormVersion } from '../core/form';
 import type { Operation } from '../core/operation';
 import { buildRecords, type InspectionRecord } from '../core/records';
 
@@ -55,19 +55,19 @@ export function measureImpact(
   };
   const before = buildRecords(operations, forms);
   const after = buildRecords(operations, [...forms, draft]);
-  const added = (count: (record: InspectionRecord) => number) =>
-    sum(after.map(count)) - sum(before.map(count));
+  const countNew = (list: (record: InspectionRecord) => string[]) => {
+    const already = new Set(before.flatMap(list));
+    return after.flatMap(list).filter((item) => !already.has(item)).length;
+  };
+  const questions = (record: InspectionRecord, answers: { field: Field }[]) =>
+    answers.map(({ field }) => `${record.recordId}/${field.id}`);
 
   return {
     records: after.length,
-    needsPerson: added((record) => record.needsPerson.length),
-    archived: added((record) => record.archived.length),
-    incomplete: added((record) => (record.missing.length > 0 ? 1 : 0)),
+    needsPerson: countNew((record) => questions(record, record.needsPerson)),
+    archived: countNew((record) => questions(record, record.archived)),
+    incomplete: countNew((record) => (record.missing.length > 0 ? [record.recordId] : [])),
   };
-}
-
-function sum(numbers: number[]): number {
-  return numbers.reduce((total, number) => total + number, 0);
 }
 
 export function describeChange(

@@ -2,7 +2,7 @@
 
 Done on 30 December 2026 against commit `09e5add`, by a separate reviewer agent that did not write the code. It covered the sync core, translation, simulator, API, storage and security.
 
-**Result:** no critical findings, 2 high and 12 lower. Findings 1 to 9 are fixed. Findings 10 to 14 are open.
+**Result:** no critical findings, 2 high and 12 lower. All 14 findings are fixed.
 
 **Checked** says how the author confirmed a finding afterwards. "Reviewer only" means it has not been repeated.
 
@@ -19,22 +19,18 @@ Done on 30 December 2026 against commit `09e5add`, by a separate reviewer agent 
 | 7 | Medium | The simulator checked that edits were visible, not that values were right. `simulator/checks.ts` | A seventh rule compares every answer with a separate calculation in `expected.ts`. Copied devices were added |
 | 8 | Medium | No test noticed if the inspection form sent no `parents`. `record-form.tsx` | A browser test, shown to fail for both kinds of damage the reviewer tried |
 | 9 | Low to medium | One IPv6 home connection has many addresses, so one person could use up the daily limit of 500 new projects. `worker.ts` | IPv6 is counted by network, and the daily limit has its own message. Fixed in Stage 6 |
+| 10 | Low | Two hand-made edits that name each other as parents both disappear. `merge.ts` | The server refuses parents it has never seen. It was worse than reported: an answer could be hidden before it was written. See number 15 in `bugs-found.md` |
+| 11 | Low | A conflict with more than 50 different edits cannot be settled. `operation.ts` | One edit can name 1,000 others |
+| 12 | Low | The publish preview can show too few answers for review if the same draft also removes one. `form-draft.ts` | New questions are counted instead of the difference |
+| 13 | Low | Through the API, head office can swap the labels of existing choices, which changes what old answers say. `change-form.ts` | An existing choice keeps its words |
+| 14 | Low | Two pushes close together could deploy in the wrong order. `ci.yml` | Only the newest commit on `main` is deployed |
 
 Each bug had a failing test first. See `bugs-found.md`. Fixing finding 7 led to one more real bug, number 14 there.
 
-## Open, most important first
+## Also noted, and settled in Stage 7
 
-| # | Severity | Finding | Suggested fix | Checked |
-|---|---|---|---|---|
-| 10 | Low | Two hand-made edits that name each other as parents both disappear. `merge.ts` | Accept only parents the server already has. Design together with 5 | Repeated |
-| 11 | Low | A conflict with more than 50 different edits cannot be settled. `operation.ts` | Raise the limit or settle in steps | Limit repeated |
-| 12 | Low | The publish preview can show too few answers for review if the same draft also removes one. `form-draft.ts` | Count new items instead of the difference | Reviewer only |
-| 13 | Low | Through the API, head office can swap the labels of existing choices, which changes what old answers say. `change-form.ts` | Refuse a new label on an existing choice | Repeated |
-| 14 | Low | Two pushes close together could deploy in the wrong order. `ci.yml` | Check that the commit is still the newest before deploying | Not proven |
-
-**Also noted**
-- Unproven: pressing "Reload" on the update notice may reload other open tabs too.
-- `npm audit` lists 4 moderate warnings in a tool used only while building. The offered fix would downgrade that tool.
+- Pressing "Reload" on the update notice did reload other open tabs. Proven with a test and fixed. See number 19 in `bugs-found.md`.
+- `npm audit` listed 4 moderate warnings in a tool used only while building. `package.json` now points that tool at a patched `glob`, and `npm audit` finds none.
 
 ## Found sound
 

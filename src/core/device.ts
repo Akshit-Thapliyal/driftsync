@@ -1,7 +1,7 @@
 import type { SyncRequest, SyncResponse } from './api';
 import type { DeviceStore } from './device-store';
 import type { Answer, Operation } from './operation';
-import { maxOperationsPerSync } from './operation';
+import { maxOperationsPerSync, maxParents } from './operation';
 
 /** Kept below the server's limit of 256 KB, to leave room for the rest of the request. */
 const maxBatchBytes = 200 * 1024;
@@ -35,7 +35,15 @@ export function createDevice({ store, send, now }: DeviceTools) {
     const { recordId, formVersion, author, changes } = details;
     const savedAt = now().toISOString();
     return store.saveEdits(
-      changes.map((change) => ({ ...change, recordId, formVersion, author, savedAt })),
+      changes.map((change) => ({
+        ...change,
+        // Anything beyond the limit simply stays undecided, and can be settled next.
+        parents: change.parents.slice(0, maxParents),
+        recordId,
+        formVersion,
+        author,
+        savedAt,
+      })),
     );
   }
 

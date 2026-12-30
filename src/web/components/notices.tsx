@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { describeAnswer } from '../../core/answers';
 import { explainRefusal, useProject } from '../project-data';
@@ -84,15 +84,34 @@ function RefusedAnswers() {
 
 /** Asks before reloading, so a half-written answer is never thrown away. */
 export function UpdateNotice() {
+  const askedHere = useRef(false);
+  const [updatedElsewhere, setUpdatedElsewhere] = useState(false);
   const {
     needRefresh: [updateReady],
     updateServiceWorker,
-  } = useRegisterSW();
+  } = useRegisterSW({
+    // An update reaches every open tab at once. Only the tab where it was asked for may reload.
+    onNeedReload() {
+      if (askedHere.current) location.reload();
+      else setUpdatedElsewhere(true);
+    },
+  });
   if (!updateReady) return null;
+
+  function reload() {
+    if (updatedElsewhere) return location.reload();
+    askedHere.current = true;
+    void updateServiceWorker();
+  }
+
   return (
     <aside className="notice" aria-label="Update">
-      <p>A new version of DriftSync is ready. Save your work before reloading.</p>
-      <button className="button quiet" type="button" onClick={() => void updateServiceWorker()}>
+      <p>
+        {updatedElsewhere
+          ? 'DriftSync was updated in another tab. Save your work, then reload this one too.'
+          : 'A new version of DriftSync is ready. Save your work before reloading.'}
+      </p>
+      <button className="button quiet" type="button" onClick={reload}>
         Reload
       </button>
     </aside>

@@ -61,6 +61,10 @@ export function receiveSync(
     }
     const problem = checkAgainstForm(operation, forms.get(operation.formVersion));
     if (problem) return { opId, outcome: 'rejected', reason: problem };
+    // Otherwise an edit could name IDs that are not used yet, and hide those answers on arrival.
+    if (operation.parents.some((parent) => !storage.findOperation(parent))) {
+      return { opId, outcome: 'rejected', reason: 'parent_unknown' };
+    }
     if (storage.lastPosition() >= maxOperations) {
       return { opId, outcome: 'rejected', reason: 'project_full' };
     }

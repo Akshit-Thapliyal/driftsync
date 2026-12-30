@@ -34,12 +34,30 @@ jobs:
         if: failure()
         with: { name: browser-test-results, path: test-results }
 
-  deploy:
-    name: Deploy and smoke test
+  newest:
+    name: Check that nothing newer was pushed
     needs: [check, browser]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
-    # Two quick pushes must not deploy out of order.
+    outputs:
+      is-newest: ${{ steps.compare.outputs.is-newest }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: compare
+        # After two quick pushes, the older one could finish its tests last and replace the newer.
+        run: |
+          newest=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$newest" = "$GITHUB_SHA" ]; then
+            echo "is-newest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not deployed, because $newest was pushed after it." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  deploy:
+    name: Deploy and smoke test
+    needs: newest
+    if: needs.newest.outputs.is-newest == 'true'
+    runs-on: ubuntu-latest
     concurrency: production
     steps:
       - uses: actions/checkout@v4

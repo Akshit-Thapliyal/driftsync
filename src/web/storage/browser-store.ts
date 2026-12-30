@@ -1,5 +1,6 @@
 import { openDB, type DBSchema } from 'idb';
 import {
+  editsToLookUp,
   planReply,
   replaceRefusedParents,
   sequenceOf,
@@ -101,16 +102,14 @@ export async function openBrowserStore(
       const operations = tx.objectStore('operations');
       const meta = tx.objectStore('meta');
 
-      const local = await readLocal(
-        operations,
-        [...reply.results, ...reply.operations].map((item) => item.opId),
-      );
       const identity = await meta.get('identity');
       const deviceId = identity?.key === 'identity' ? identity.deviceId : undefined;
-      const waiting = await operations.index('state').getAll('waiting');
+      const rows = await operations.index('state').getAll('waiting');
+      const waiting = rows.map((row) => row.operation);
+      const local = await readLocal(operations, editsToLookUp(reply, waiting));
       const plan = planReply(reply, {
         deviceId,
-        waiting: waiting.map((row) => row.operation),
+        waiting,
         find: (opId) => local.get(opId),
       });
       const place = await meta.get('place');

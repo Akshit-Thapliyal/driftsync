@@ -46,6 +46,8 @@ export const brokenMethods = {
       const unsafeLog = {
         ...log,
         addOperation: (operation: Operation) => void pending.push(operation),
+        findOperation: (opId: string) =>
+          pending.find((operation) => operation.opId === opId) ?? log.findOperation(opId),
       };
       const reply = receiveSync(unsafeLog, request, now, maxOperations);
       beforeRestart(() => {
@@ -60,8 +62,18 @@ export const brokenMethods = {
     ...driftSync,
     name: 'Keep duplicates',
     explanation: 'Stores every message that arrives, even one it already has.',
-    receive: (log, request, now) =>
-      receiveSync({ ...log, findOperation: () => null }, request, now, maxOperations),
+    receive(log, request, now) {
+      const sent = new Set((request.operations as Operation[]).map(({ opId }) => opId));
+      const forgetfulLog = {
+        ...log,
+        addOperation(operation: Operation) {
+          sent.delete(operation.opId);
+          log.addOperation(operation, now);
+        },
+        findOperation: (opId: string) => (sent.has(opId) ? null : log.findOperation(opId)),
+      };
+      return receiveSync(forgetfulLog, request, now, maxOperations);
+    },
   },
 
   'drop-what-does-not-fit': {

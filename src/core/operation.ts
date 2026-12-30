@@ -3,6 +3,8 @@ import type { Field, FormVersion } from './form';
 
 export const maxTextLength = 2000;
 export const maxOperationsPerSync = 100;
+/** High enough for any real disagreement, and low enough that one edit always fits in a request. */
+export const maxParents = 1000;
 
 const operationIdSchema = z.string().regex(/^[a-z0-9-]{8,40}:[1-9][0-9]{0,9}$/);
 
@@ -20,7 +22,7 @@ export const operationSchema = z.strictObject({
   /** The form version the person was looking at. */
   formVersion: z.number().int().positive(),
   /** Edits to this field that the person had already seen. */
-  parents: z.array(operationIdSchema).max(50),
+  parents: z.array(operationIdSchema).max(maxParents),
   /** A display name. It does not prove who made the edit. */
   author: z.string().trim().min(1).max(60),
   /** The device's own clock. For display only, because device clocks are often wrong. */
@@ -37,6 +39,8 @@ export type RejectionReason =
   | 'id_already_used'
   /** Built on an edit refused in the same request. The device corrects it and sends it again. */
   | 'parent_refused'
+  /** Built on an edit the server has never seen. The device leaves that one out and sends it again. */
+  | 'parent_unknown'
   | 'project_full';
 
 /** Returns why an operation cannot be accepted, or null when it is fine. */
