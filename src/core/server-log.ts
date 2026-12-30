@@ -3,17 +3,22 @@ import { changeForm } from './change-form';
 import type { FormVersion } from './form';
 import { checkAgainstForm, operationSchema, type Operation } from './operation';
 
+export type LogEntry = { position: number; operation: Operation };
+
 /** Where the server keeps one project's log. The real one uses SQLite, the simulator memory. */
 export type LogStorage = {
   findOperation(opId: string): Operation | null;
   addOperation(operation: Operation, receivedAt: string): void;
   lastPosition(): number;
-  operationsAfter(position: number, limit: number): { position: number; operation: Operation }[];
+  /** Oldest first. The caller stops reading when it has enough. */
+  operationsAfter(position: number): Iterable<LogEntry>;
   formsAfter(version: number): FormVersion[];
   addForm(form: FormVersion): void;
 };
 
 const operationsPerReply = 500;
+/** In characters. Without it, long answers or parent lists could make a reply too big to send. */
+const replySize = 1_000_000;
 const maxFormVersions = 200;
 
 /** Saves what a device sent, then collects everything it has not seen yet. */
@@ -31,15 +36,14 @@ export function receiveSync(
     return result;
   });
 
-  const waiting = storage.operationsAfter(request.afterPosition, operationsPerReply + 1);
-  const page = waiting.slice(0, operationsPerReply);
+  const { page, hasMore } = readPage(storage, request.afterPosition);
 
   return {
     results,
     forms: [...forms.values()].filter((form) => form.version > request.knownFormVersion),
     operations: page.map((entry) => entry.operation),
     nextPosition: page.at(-1)?.position ?? request.afterPosition,
-    hasMore: waiting.length > page.length,
+    hasMore,
   };
 
   function saveOne(sent: unknown): SyncResult {
@@ -72,6 +76,19 @@ export function receiveSync(
     storage.addOperation(operation, now);
     return { opId, outcome: 'accepted' };
   }
+}
+
+/** Always returns at least one operation if there is one, so a device can never get stuck. */
+function readPage(storage: LogStorage, afterPosition: number) {
+  const page: LogEntry[] = [];
+  let size = 0;
+  for (const entry of storage.operationsAfter(afterPosition)) {
+    size += JSON.stringify(entry.operation).length;
+    const isFull = page.length === operationsPerReply || size > replySize;
+    if (isFull && page.length > 0) return { page, hasMore: true };
+    page.push(entry);
+  }
+  return { page, hasMore: false };
 }
 
 export type PublishResult =

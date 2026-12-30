@@ -172,7 +172,7 @@ export function openDemo(saved: SavedDemo) {
       if (!form.fields.some(({ id }) => id === fieldId)) {
         throw new Error('This question is no longer in the form. Choose “Start again” below.');
       }
-      const parents = (answerTo(contents, fieldId)?.current ?? []).map(({ opId }) => opId);
+      const parents = answerTo(contents, fieldId)?.current ?? [];
       await sessions[person].save({
         recordId: sampleRecord,
         formVersion: form.version,

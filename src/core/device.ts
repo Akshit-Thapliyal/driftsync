@@ -1,5 +1,5 @@
 import type { SyncRequest, SyncResponse } from './api';
-import type { DeviceStore } from './device-store';
+import type { DeviceStore, SeenEdit } from './device-store';
 import type { Answer, Operation } from './operation';
 import { maxOperationsPerSync, maxParents } from './operation';
 
@@ -19,7 +19,7 @@ export type AnswerChange = {
   fieldId: string;
   value: Answer;
   /** The edits that were on screen when the person opened this field. */
-  parents: string[];
+  parents: SeenEdit[];
 };
 
 export type Device = ReturnType<typeof createDevice>;

@@ -1,6 +1,6 @@
 import {
   planReply,
-  replaceRefusedParents,
+  chooseParents,
   sequenceOf,
   type DeviceStore,
   type RefusedOperation,
@@ -49,7 +49,7 @@ function openMemoryStore(newDeviceId: () => string, contents: Contents): MemoryS
       const { deviceId, nextSequence } = identity;
       const saved = edits.map((edit, index) => ({
         ...edit,
-        parents: replaceRefusedParents(edit.parents, refused),
+        parents: chooseParents(edit.parents, refused),
         opId: `${deviceId}:${nextSequence + index}`,
       }));
       // IndexedDB refuses to overwrite an edit, so this must too.
@@ -96,8 +96,9 @@ function openMemoryStore(newDeviceId: () => string, contents: Contents): MemoryS
     },
 
     async dismissRefused(opId) {
-      const index = refused.findIndex(({ operation }) => operation.opId === opId);
-      if (index >= 0) refused.splice(index, 1);
+      for (const refusal of refused) {
+        if (refusal.operation.opId === opId) refusal.dismissed = true;
+      }
     },
 
     async readAll() {
@@ -105,7 +106,7 @@ function openMemoryStore(newDeviceId: () => string, contents: Contents): MemoryS
         forms: [...forms.values()].sort((first, second) => first.version - second.version),
         operations: [...operations.values()],
         waiting: new Set(waiting),
-        refused: [...refused],
+        refused: refused.filter(({ dismissed }) => !dismissed),
       };
     },
   };

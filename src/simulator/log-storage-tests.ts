@@ -15,12 +15,15 @@ export function checkLogStorage(log: LogStorage): void {
 
   expect(log.lastPosition()).toBe(3);
   expect(log.findOperation('device-aaaa:2')).toEqual(saved[1]);
-  expect(log.operationsAfter(1, 10)).toEqual([
+  expect([...log.operationsAfter(1)]).toEqual([
     { position: 2, operation: saved[1] },
     { position: 3, operation: saved[2] },
   ]);
-  expect(log.operationsAfter(0, 1)).toHaveLength(1);
-  expect(log.operationsAfter(3, 10)).toEqual([]);
+  for (const first of log.operationsAfter(0)) {
+    expect(first.position).toBe(1);
+    break; // Stopping early must not get in the way of the next read.
+  }
+  expect([...log.operationsAfter(3)]).toEqual([]);
 
   log.addForm(formV1);
   log.addForm({ ...formV1, version: 2 });

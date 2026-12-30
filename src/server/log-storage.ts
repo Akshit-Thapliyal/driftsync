@@ -1,6 +1,6 @@
 import { formVersionSchema, type FormVersion } from '../core/form';
 import { operationSchema, type Operation } from '../core/operation';
-import type { LogStorage } from '../core/server-log';
+import type { LogEntry, LogStorage } from '../core/server-log';
 
 /** Reads and writes one project's operation log and forms in SQLite. */
 export function createLogStorage(sql: SqlStorage): LogStorage {
@@ -27,15 +27,15 @@ export function createLogStorage(sql: SqlStorage): LogStorage {
       return row.last ?? 0;
     },
 
-    operationsAfter(position: number, limit: number): { position: number; operation: Operation }[] {
-      return sql
-        .exec<{ position: number; body: string }>(
-          'SELECT position, body FROM operations WHERE position > ? ORDER BY position LIMIT ?',
-          position,
-          limit,
-        )
-        .toArray()
-        .map((row) => ({ position: row.position, operation: readOperation(row.body) }));
+    *operationsAfter(position: number): Generator<LogEntry> {
+      // Rows are read one at a time, so stopping early also stops the reading.
+      const rows = sql.exec<{ position: number; body: string }>(
+        'SELECT position, body FROM operations WHERE position > ? ORDER BY position',
+        position,
+      );
+      for (const row of rows) {
+        yield { position: row.position, operation: readOperation(row.body) };
+      }
     },
 
     formsAfter(version: number): FormVersion[] {

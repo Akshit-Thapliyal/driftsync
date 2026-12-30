@@ -108,7 +108,7 @@ function checkConvergence({ devices, log, method }: FinalState): Failure[] {
 function checkRepeatSafety({ log }: FinalState): Failure[] {
   const seen = new Set<string>();
   const repeated = new Set<string>();
-  for (const { operation } of log.operationsAfter(0, Infinity)) {
+  for (const { operation } of log.operationsAfter(0)) {
     if (seen.has(operation.opId)) repeated.add(operation.opId);
     seen.add(operation.opId);
   }

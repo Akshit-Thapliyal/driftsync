@@ -37,7 +37,7 @@ export function Decision({ recordId, answer }: { recordId: string; answer: Field
         recordId,
         formVersion: seen.form.version,
         author: person,
-        changes: [{ fieldId: field.id, value, parents: current.map((effect) => effect.opId) }],
+        changes: [{ fieldId: field.id, value, parents: current }],
       });
       setTyping(null);
     } catch (error) {

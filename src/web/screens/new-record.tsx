@@ -18,6 +18,7 @@ export function NewRecordScreen() {
       <RecordForm
         form={form}
         answers={[]}
+        draftName={`${membership.projectId}.new`}
         saveLabel="Save inspection"
         onSave={async (changes, formVersion) => {
           const recordId = crypto.randomUUID();

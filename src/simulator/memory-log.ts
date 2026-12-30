@@ -15,9 +15,9 @@ export function createMemoryLog(): LogStorage {
       byId.set(operation.opId, operation);
     },
     lastPosition: () => operations.length,
-    operationsAfter: (position, limit) =>
+    operationsAfter: (position) =>
       operations
-        .slice(position, position + limit)
+        .slice(position)
         .map((operation, index) => ({ position: position + index + 1, operation })),
     formsAfter: (version) => forms.filter((form) => form.version > version),
     addForm: (form) => void forms.push(form),

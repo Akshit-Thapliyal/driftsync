@@ -20,6 +20,9 @@ export function nameOfPerson(number: number): string {
   return names[number] ?? `Person ${number}`;
 }
 
+/** One run of the app in one tab, from opening it until it is closed or crashes. */
+type Run = { alive: boolean; syncing: boolean; formOpen: boolean };
+
 export type SimulatedDevice = ReturnType<typeof createSimulatedDevice>;
 
 /** A person with a device: they open, type, save, lose signal, and sometimes the app crashes. */
@@ -40,7 +43,8 @@ export function createSimulatedDevice(tools: {
 
   let online = true;
   let clockError = random.chance(0.5) ? random.between(-72 * hour, 72 * hour) : 0;
-  let app = startApp();
+  /** Some people keep the app open in two tabs. Both use the same disk. */
+  const tabs = Array.from({ length: random.chance(0.3) ? 2 : 1 }, startApp);
   if (clockError !== 0) traceClock();
 
   function traceClock(): void {
@@ -49,9 +53,8 @@ export function createSimulatedDevice(tools: {
     trace({ place: number, kind: 'clock-changed', text });
   }
 
-  /** One run of the app, from opening it until it is closed or crashes. */
   function startApp() {
-    const run = { alive: true, syncing: false, formOpen: false };
+    const run: Run = { alive: true, syncing: false, formOpen: false };
     const device = createDevice({
       store: crashable(disk, run),
       now: () => new Date(Date.UTC(2026, 11, 1) + time.now() + clockError),
@@ -62,7 +65,7 @@ export function createSimulatedDevice(tools: {
   }
 
   /** Lets the app die just before or just after anything it writes to disk. */
-  function crashable(store: DeviceStore, run: { alive: boolean }): DeviceStore {
+  function crashable(store: DeviceStore, run: Run): DeviceStore {
     async function step<Result>(work: () => Promise<Result>): Promise<Result> {
       if (!run.alive) return neverFinishes();
       if (hasFaults() && random.chance(0.01)) return crash(run, 'before saving');
@@ -80,11 +83,12 @@ export function createSimulatedDevice(tools: {
     };
   }
 
-  function crash(run: { alive: boolean }, when: string): Promise<never> {
+  function crash(run: Run, when: string): Promise<never> {
     run.alive = false;
     trace({ place: number, kind: 'crashed', text: `App closes ${when}` });
     time.after(random.between(500, 20_000), () => {
-      app = startApp();
+      const tab = tabs.findIndex((one) => one.run === run);
+      tabs[tab] = startApp();
       trace({ place: number, kind: 'restarted', text: 'App opens again' });
     });
     return neverFinishes();
@@ -92,14 +96,14 @@ export function createSimulatedDevice(tools: {
 
   /** Opens an inspection, thinks for a while, then saves what they typed. */
   async function edit(recordIds: string[]): Promise<void> {
-    const opened = app;
+    const opened = random.pick(tabs);
     if (!opened.run.alive || opened.run.formOpen) return;
-    opened.run.formOpen = true;
     await readRefusals();
 
     const contents = await disk.readAll();
     const form = contents.forms.at(-1);
     if (!form) return;
+    opened.run.formOpen = true;
 
     const recordId = random.pick(recordIds);
     const record = method
@@ -167,7 +171,7 @@ export function createSimulatedDevice(tools: {
 
   function changeAnswer(field: Field, answers: FieldAnswer[] | undefined): AnswerChange {
     const current = answers?.find((answer) => answer.field.id === field.id)?.current ?? [];
-    return { fieldId: field.id, value: makeUp(field), parents: current.map((one) => one.opId) };
+    return { fieldId: field.id, value: makeUp(field), parents: current };
   }
 
   function makeUp(field: Field): Answer {
@@ -185,7 +189,7 @@ export function createSimulatedDevice(tools: {
   }
 
   async function sync(): Promise<void> {
-    const { run, device } = app;
+    const { run, device } = random.pick(tabs);
     if (!run.alive || run.syncing) return;
     run.syncing = true;
     try {
@@ -199,6 +203,8 @@ export function createSimulatedDevice(tools: {
       if (!waiting.has(operation.opId)) witness.shownAsSynced.add(editKey(operation));
     }
     for (const { operation } of refused) witness.shownAsRefused.add(editKey(operation));
+    // Sometimes straight away, while a form that was built on the refused answer is still open.
+    if (random.chance(0.5)) await readRefusals();
   }
 
   /** The person reads the "could not sync" notices and clears them. */

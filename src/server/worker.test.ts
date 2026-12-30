@@ -1,6 +1,6 @@
 import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createProjectResponseSchema,
   projectSummarySchema,
@@ -65,6 +65,61 @@ describe('counting who creates projects', () => {
   });
 });
 
+describe('limits', () => {
+  /** Pretends the log is already this long. Positions only grow, so the last one is the count. */
+  async function fillTo(position: number) {
+    await sync({ operations: [operation(1)] });
+    await runInDurableObject(env.PROJECTS.getByName(project.projectId), (_, { storage }) => {
+      storage.sql.exec('UPDATE operations SET position = ?', position);
+    });
+  }
+
+  const saveTwo = async () => {
+    const { results } = await sync({ operations: [operation(2), operation(3)] });
+    return results.map(({ outcome, reason }) => reason ?? outcome);
+  };
+
+  it('stops a project at 20,000 answers', async () => {
+    await fillTo(19_999);
+    expect(await saveTwo()).toEqual(['accepted', 'project_full']);
+  });
+
+  it('stops a demo at 5,000 answers', async () => {
+    const response = await create({ name: 'Demo', demo: true });
+    project = createProjectResponseSchema.parse(await response.json());
+    await fillTo(4_999);
+    expect(await saveTwo()).toEqual(['accepted', 'project_full']);
+  });
+
+  it('allows 500 new projects a day for everyone together, then starts again', async () => {
+    const pretendUsed = (used: number, endsAt: number) =>
+      runInDurableObject(env.COUNTERS.getByName('everyone'), (_, { storage }) =>
+        storage.kv.put('count', { used, endsAt }),
+      );
+    await pretendUsed(499, Date.now() + 60_000);
+    expect((await create({ name: 'Last one' }, '7.7.7.1')).status).toBe(201);
+    const refused = await create({ name: 'Too many' }, '7.7.7.2');
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({ error: { code: 'daily_limit' } });
+
+    await pretendUsed(500, Date.now() - 1);
+    expect((await create({ name: 'Next day' }, '7.7.7.3')).status).toBe(201);
+  });
+});
+
+it('never writes a link or an answer to the logs', async () => {
+  const log = vi.spyOn(console, 'log');
+  await sync({ operations: [operation(1)] });
+  await call(`/${project.projectId}/sync`, { token: project.fieldToken, rawBody: '{' });
+  const written = JSON.stringify(log.mock.calls);
+  log.mockRestore();
+
+  expect(written).toContain('/sync');
+  for (const secret of [project.fieldToken, project.projectId, 'Harbour Mill']) {
+    expect(written).not.toContain(secret);
+  }
+});
+
 describe('expiry', () => {
   const day = 24 * 3_600_000;
   const stub = () => env.PROJECTS.getByName(project.projectId);
@@ -76,6 +131,13 @@ describe('expiry', () => {
       if (life && saved) storage.kv.put('life', { ...saved, ...life });
       else storage.kv.delete('life');
     });
+  }
+
+  function readLastUse() {
+    return runInDurableObject(
+      stub(),
+      (_, { storage }) => storage.kv.get<ProjectLife>('life')?.lastUsedAt,
+    );
   }
 
   it('deletes all data once nobody has used the project for 30 days', async () => {
@@ -108,10 +170,17 @@ describe('expiry', () => {
     expect((await open()).status).toBe(401);
   });
 
+  it('gives a project another 30 days whenever somebody uses it', async () => {
+    await pretend({ lastUsedAt: Date.now() - 29 * day });
+    await open();
+    expect(await readLastUse()).toBeGreaterThan(Date.now() - day);
+  });
+
   it('starts counting for a project made before expiry existed', async () => {
     await pretend(null);
     const summary = projectSummarySchema.parse(await (await open()).json());
     expect(Date.parse(summary.expiresAt)).toBeGreaterThan(Date.now() + 29 * day);
+    expect(await readLastUse()).toBeGreaterThan(Date.now() - day);
   });
 });
 

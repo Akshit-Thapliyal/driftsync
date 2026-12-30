@@ -5,6 +5,8 @@ import { emptyReply, formV1, newEdit, operation } from '../../simulator/fixtures
 import { createMemoryStore } from '../../simulator/memory-store';
 import { openBrowserStore } from './browser-store';
 
+const { savedAt } = newEdit();
+const seen = (opId: string) => ({ opId, savedAt });
 let opened = 0;
 const deviceIds = () => {
   let next = 0;
@@ -114,7 +116,7 @@ describe.each<[string, () => Promise<DeviceStore>]>([
     await store.saveEdits([newEdit({ value: 'First' }), newEdit({ value: 'Second' })]);
     const theirs = operation('device-1aaa:1', { value: 'Theirs' });
     await store.applyReply({ ...emptyReply, operations: [theirs] });
-    await store.saveEdits([newEdit({ value: 'Third', parents: ['device-1aaa:2'] })]);
+    await store.saveEdits([newEdit({ value: 'Third', parents: [seen('device-1aaa:2')] })]);
 
     const waiting = await store.readWaiting(10);
     expect(waiting.map(({ value }) => value)).toEqual(['Second', 'Third']);
@@ -123,8 +125,8 @@ describe.each<[string, () => Promise<DeviceStore>]>([
 
   it('corrects waiting and later edits that were built on a refused one', async () => {
     const store = await open();
-    await store.saveEdits([newEdit({ value: 'Bad', parents: ['other-aaaa:1'] })]);
-    await store.saveEdits([newEdit({ value: 'Next', parents: ['device-1aaa:1'] })]);
+    await store.saveEdits([newEdit({ value: 'Bad', parents: [seen('other-aaaa:1')] })]);
+    await store.saveEdits([newEdit({ value: 'Next', parents: [seen('device-1aaa:1')] })]);
     await store.applyReply({
       ...emptyReply,
       results: [
@@ -132,7 +134,7 @@ describe.each<[string, () => Promise<DeviceStore>]>([
         { opId: 'device-1aaa:2', outcome: 'rejected', reason: 'parent_refused' },
       ],
     });
-    await store.saveEdits([newEdit({ value: 'Later', parents: ['device-1aaa:1'] })]);
+    await store.saveEdits([newEdit({ value: 'Later', parents: [seen('device-1aaa:1')] })]);
 
     const waiting = await store.readWaiting(10);
     expect(waiting.map(({ value, parents }) => [value, parents])).toEqual([
@@ -140,6 +142,51 @@ describe.each<[string, () => Promise<DeviceStore>]>([
       ['Later', ['other-aaaa:1']],
     ]);
     expect((await store.readAll()).refused).toHaveLength(1);
+  });
+
+  it('leaves out a parent that nobody has, and keeps the answer waiting', async () => {
+    const store = await open();
+    await store.applyReply({ ...emptyReply, operations: [operation('other-aaaa:1')] });
+    const parents = [seen('other-aaaa:1'), seen('gone-aaaa:1')];
+    await store.saveEdits([newEdit({ parents })]);
+    const result = {
+      opId: 'device-1aaa:1',
+      outcome: 'rejected' as const,
+      reason: 'parent_unknown',
+    };
+    await store.applyReply({ ...emptyReply, results: [result] });
+
+    expect((await store.readWaiting(10)).map((one) => one.parents)).toEqual([['other-aaaa:1']]);
+    expect((await store.readAll()).refused).toEqual([]);
+  });
+
+  it('ignores a late refusal of an edit that has been accepted since', async () => {
+    const store = await open();
+    await store.saveEdits([newEdit()]);
+    const results = [{ opId: 'device-1aaa:1', outcome: 'accepted' as const }];
+    await store.applyReply({ ...emptyReply, results });
+    const late = { opId: 'device-1aaa:1', outcome: 'rejected' as const, reason: 'parent_unknown' };
+    await store.applyReply({ ...emptyReply, results: [late] });
+
+    const { operations, refused } = await store.readAll();
+    expect(operations).toHaveLength(1);
+    expect(refused).toEqual([]);
+  });
+
+  it('tells its own dismissed edit from another one with the same ID', async () => {
+    const store = await open();
+    const older = seen('other-aaaa:1');
+    const [mine] = await store.saveEdits([newEdit({ value: 'Mine', parents: [older] })]);
+    if (!mine) throw new Error('Nothing was saved.');
+    const theirs = operation(mine.opId, { savedAt: '2026-12-02T09:00:00.000Z' });
+    await store.applyReply({ ...emptyReply, operations: [theirs] });
+    await store.dismissRefused(mine.opId);
+
+    // One form was open since before the refusal, the other was opened after it.
+    const [before] = await store.saveEdits([newEdit({ parents: [mine] })]);
+    const [after] = await store.saveEdits([newEdit({ parents: [theirs] })]);
+    expect(before?.parents).toEqual([older.opId]);
+    expect(after?.parents).toEqual([theirs.opId]);
   });
 
   it('keeps its device ID when its own edits come back', async () => {

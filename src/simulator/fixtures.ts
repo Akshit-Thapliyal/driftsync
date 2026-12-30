@@ -23,8 +23,8 @@ export function newEdit(changes: Partial<NewOperation> = {}): NewOperation {
   };
 }
 
-export function operation(opId: string, changes: Partial<NewOperation> = {}): Operation {
-  return { ...newEdit(changes), opId };
+export function operation(opId: string, changes: Partial<Operation> = {}): Operation {
+  return { ...newEdit(), parents: [], ...changes, opId };
 }
 
 export const emptyReply = {

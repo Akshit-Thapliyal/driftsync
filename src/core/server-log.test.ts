@@ -33,7 +33,7 @@ describe('an edit that claims to replace something the server has never seen', (
     send(log, operation('device-evil:1', { value: 'All fine', parents: ['device-asha:1'] }));
     send(log, operation('device-asha:1', { value: 'I saw a crack' }));
 
-    const operations = log.operationsAfter(0, 10).map((entry) => entry.operation);
+    const operations = [...log.operationsAfter(0)].map((entry) => entry.operation);
     const site = buildRecords(operations, [formV1])[0]?.answers[0];
     expect(site?.current.map((edit) => edit.value)).toContain('I saw a crack');
   });
@@ -57,7 +57,7 @@ describe('an edit that claims to replace something the server has never seen', (
     await device.sync();
     await device.dismissRefused(bad.opId);
     await store.saveEdits([
-      newEdit({ fieldId: 'inspected-on', value: '2026-12-05', parents: [bad.opId] }),
+      newEdit({ fieldId: 'inspected-on', value: '2026-12-05', parents: [bad] }),
     ]);
     await device.sync();
 
@@ -83,4 +83,28 @@ it('refuses to give an existing choice another meaning', () => {
   const change = { kind: 'replace-choices' as const, fieldId: 'fire-exit', choices, retired: {} };
   const result = publishForm(newLog(), { baseVersion: 1, changes: [change] }, '');
   expect(result).toMatchObject({ problem: 'invalid_change' });
+});
+
+it('splits a reply that would be too big, and the device still gets everything', async () => {
+  const log = newLog();
+  const parents = Array.from({ length: 1000 }, (_, index) => `${'d'.repeat(38)}:${index + 1}`);
+  for (const opId of parents) log.addOperation(operation(opId), '');
+  for (let number = 1; number <= 100; number++) {
+    log.addOperation(operation(`device-evil:${number}`, { parents }), '');
+  }
+
+  const store = createMemoryStore(() => 'device-aaaa');
+  let biggest = 0;
+  const device = createDevice({
+    store,
+    now: () => new Date(0),
+    async send(request) {
+      const reply = receiveSync(log, request, '', 10_000);
+      biggest = Math.max(biggest, JSON.stringify(reply).length);
+      return reply;
+    },
+  });
+  await device.sync();
+  expect(biggest).toBeLessThan(1_100_000);
+  expect((await store.readAll()).operations).toHaveLength(1100);
 });

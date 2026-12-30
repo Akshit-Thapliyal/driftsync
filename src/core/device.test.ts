@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyReply, formV1, newEdit } from '../simulator/fixtures';
+import { emptyReply, formV1, newEdit, operation } from '../simulator/fixtures';
 import { createMemoryStore } from '../simulator/memory-store';
 import type { SyncRequest, SyncResponse } from './api';
 import { createDevice, fitInOneRequest } from './device';
@@ -39,7 +39,7 @@ const edit = (value: string) => ({
 describe('syncing a device', () => {
   it('sends waiting edits and receives other people’s', async () => {
     const server = createServer();
-    server.log.push({ ...newEdit(), opId: 'other-aaaa:1' });
+    server.log.push(operation('other-aaaa:1'));
     const store = createMemoryStore(() => 'device-aaaa');
     const device = createDevice({ store, now, send: async (request) => server.receive(request) });
 
@@ -84,6 +84,29 @@ describe('syncing a device', () => {
     expect(server.log).toHaveLength(250);
   });
 
+  it('splits long answers into requests the server accepts', async () => {
+    const server = createServer();
+    const store = createMemoryStore(() => 'device-aaaa');
+    const device = createDevice({ store, now, send: async (sent) => server.receive(sent) });
+    await store.saveEdits(Array.from({ length: 100 }, () => newEdit({ value: '界'.repeat(2000) })));
+    await device.sync();
+
+    const sizes = server.requests.map((sent) => new TextEncoder().encode(JSON.stringify(sent)));
+    expect(Math.max(...sizes.map(({ length }) => length))).toBeLessThan(256 * 1024);
+    expect(server.log).toHaveLength(100);
+  });
+
+  it('names no more parents than the server accepts', async () => {
+    const store = createMemoryStore(() => 'device-aaaa');
+    const device = createDevice({ store, now, send: () => Promise.reject(new Error('Offline')) });
+    const parents = Array.from({ length: 1500 }, (_, i) => ({ opId: `other:${i}`, savedAt: '' }));
+    const [saved] = await device.save({
+      ...edit('Mill'),
+      changes: [{ fieldId: 'site', value: 'Mill', parents }],
+    });
+    expect(saved?.parents).toHaveLength(1000);
+  });
+
   it('stops instead of looping when the server ignores an edit', async () => {
     const store = createMemoryStore(() => 'device-aaaa');
     const device = createDevice({ store, now, send: async () => emptyReply });
@@ -94,10 +117,9 @@ describe('syncing a device', () => {
 });
 
 it('limits a batch by size as well as count', () => {
-  const long = Array.from({ length: 100 }, (_, index) => ({
-    ...newEdit({ value: '界'.repeat(2000) }),
-    opId: `device-aaaa:${index + 1}`,
-  }));
+  const long = Array.from({ length: 100 }, (_, index) =>
+    operation(`device-aaaa:${index + 1}`, { value: '界'.repeat(2000) }),
+  );
   const batch = fitInOneRequest(long);
   expect(batch.length).toBeGreaterThan(0);
   expect(new TextEncoder().encode(JSON.stringify(batch)).length).toBeLessThan(256 * 1024);

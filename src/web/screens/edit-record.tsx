@@ -23,6 +23,7 @@ export function EditRecordScreen() {
         key={recordId}
         form={form}
         answers={record.answers}
+        draftName={`${membership.projectId}.${recordId}`}
         saveLabel="Save changes"
         onSave={async (changes, formVersion) => {
           await session.save({ recordId, formVersion, changes, author: person });

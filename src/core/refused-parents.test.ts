@@ -46,8 +46,8 @@ describe('an edit made on top of a refused edit', () => {
     const date = { fieldId: 'inspected-on' };
     const first = await saveOne(store, { ...date, value: '2026-12-01' });
     await device.sync();
-    const bad = await saveOne(store, { ...date, value: '20265-01-12', parents: [first.opId] });
-    await store.saveEdits([newEdit({ ...date, value: '2026-12-05', parents: [bad.opId] })]);
+    const bad = await saveOne(store, { ...date, value: '20265-01-12', parents: [first] });
+    await store.saveEdits([newEdit({ ...date, value: '2026-12-05', parents: [bad] })]);
     await device.sync();
 
     expect(await readField(store, 'inspected-on')).toEqual({
@@ -65,7 +65,7 @@ describe('an edit made on top of a refused edit', () => {
     await original.device.sync();
 
     const draft = await saveOne(copy.store, { value: 'Draft' });
-    await copy.store.saveEdits([newEdit({ value: 'All fine', parents: [draft.opId] })]);
+    await copy.store.saveEdits([newEdit({ value: 'All fine', parents: [draft] })]);
     await copy.device.sync();
     await original.device.sync();
 
@@ -78,10 +78,10 @@ describe('an edit made on top of a refused edit', () => {
     const { store, device } = connect(newLog());
     const date = { fieldId: 'inspected-on' };
     const first = await saveOne(store, { ...date, value: '2026-12-01' });
-    const bad = await saveOne(store, { ...date, value: 'not a date', parents: [first.opId] });
+    const bad = await saveOne(store, { ...date, value: 'not a date', parents: [first] });
     // The form was opened now, while the bad answer was still on screen.
     await device.sync();
-    const late = await saveOne(store, { ...date, value: '2026-12-05', parents: [bad.opId] });
+    const late = await saveOne(store, { ...date, value: '2026-12-05', parents: [bad] });
     expect(late.parents).toEqual([first.opId]);
   });
 });

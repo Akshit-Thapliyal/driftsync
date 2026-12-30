@@ -1,8 +1,8 @@
 import { openDB, type DBSchema } from 'idb';
 import {
+  chooseParents,
   editsToLookUp,
   planReply,
-  replaceRefusedParents,
   sequenceOf,
   type DeviceStore,
   type RefusedOperation,
@@ -63,7 +63,7 @@ export async function openBrowserStore(
 
       const operations = edits.map((edit, index) => ({
         ...edit,
-        parents: replaceRefusedParents(edit.parents, refused),
+        parents: chooseParents(edit.parents, refused),
         opId: `${identity.deviceId}:${identity.nextSequence + index}`,
       }));
       const nextSequence = identity.nextSequence + edits.length;
@@ -142,7 +142,9 @@ export async function openBrowserStore(
       const tx = db.transaction('refused', 'readwrite');
       let cursor = await tx.store.openCursor();
       while (cursor) {
-        if (cursor.value.operation.opId === opId) await cursor.delete();
+        if (cursor.value.operation.opId === opId) {
+          await cursor.update({ ...cursor.value, dismissed: true });
+        }
         cursor = await cursor.continue();
       }
       await tx.done;
@@ -157,7 +159,7 @@ export async function openBrowserStore(
       ]);
       return {
         forms,
-        refused,
+        refused: refused.filter(({ dismissed }) => !dismissed),
         operations: rows.map((row) => row.operation),
         waiting: new Set(rows.filter((row) => row.state === 'waiting').map((row) => row.opId)),
       };

@@ -2,11 +2,22 @@ import type { SyncResponse } from './api';
 import type { FormVersion } from './form';
 import type { Operation } from './operation';
 
+/**
+ * An edit that was on screen. The ID alone is not enough: a copy of this device may have used
+ * the same ID for another edit, and then only the time tells the two apart.
+ */
+export type SeenEdit = Pick<Operation, 'opId' | 'savedAt'>;
+
 /** An operation before the device has given it an ID. */
-export type NewOperation = Omit<Operation, 'opId'>;
+export type NewOperation = Omit<Operation, 'opId' | 'parents'> & { parents: SeenEdit[] };
 
 /** An answer the server would not take. It stays on the device so the person can fix it. */
-export type RefusedOperation = { operation: Operation; reason: string };
+export type RefusedOperation = {
+  operation: Operation;
+  reason: string;
+  /** No longer shown, but remembered, because an open form may still build on it. */
+  dismissed?: boolean;
+};
 
 export type SyncPlace = { afterPosition: number; knownFormVersion: number };
 
@@ -29,7 +40,7 @@ export type DeviceStore = {
   readWaiting(limit: number): Promise<Operation[]>;
   readPlace(): Promise<SyncPlace>;
   applyReply(reply: SyncResponse): Promise<void>;
-  /** The person has dealt with this refused answer and no longer needs it. */
+  /** The person has dealt with this refused answer, so stop showing it. */
   dismissRefused(opId: string): Promise<void>;
   readAll(): Promise<DeviceContents>;
 };
@@ -65,6 +76,7 @@ export function planReply(
     find: (opId: string) => Operation | undefined;
   },
 ): ReplyPlan {
+  const waitingIds = new Set(local.waiting.map(({ opId }) => opId));
   const synced = new Map<string, Operation>();
   const refused = new Map<string, RefusedOperation>();
   const withUnknownParent = new Set<string>();
@@ -74,7 +86,9 @@ export function planReply(
     const operation = local.find(opId);
     // An edit built on a refused one keeps waiting. It is corrected below.
     if (!operation || reason === 'parent_refused') continue;
-    // The person has already dismissed that parent. If all are here, leaving one out cannot help.
+    // A late reply to another tab. What it refused has been put right and accepted since.
+    if (outcome === 'rejected' && !waitingIds.has(opId)) continue;
+    // Leave out the parent nobody has. If this device has them all, that cannot help.
     if (reason === 'parent_unknown' && !operation.parents.every(local.find)) {
       withUnknownParent.add(opId);
       continue;
@@ -113,6 +127,17 @@ export function planReply(
     refused: refusals,
     needsNewDeviceId: copyFound || refusals.some(({ reason }) => reason === 'id_already_used'),
   };
+}
+
+/** Turns the edits a person had on screen into the parents of their new edit. */
+export function chooseParents(seen: SeenEdit[], refused: RefusedOperation[]): string[] {
+  const parents = seen.flatMap(({ opId, savedAt }) => {
+    const refusal = refused.find(
+      ({ operation }) => operation.opId === opId && operation.savedAt === savedAt,
+    );
+    return refusal ? replaceRefusedParents(refusal.operation.parents, refused) : [opId];
+  });
+  return [...new Set(parents)];
 }
 
 /**
