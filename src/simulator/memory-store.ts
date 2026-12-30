@@ -1,5 +1,6 @@
 import {
   planReply,
+  replaceRefusedParents,
   sequenceOf,
   type DeviceStore,
   type RefusedOperation,
@@ -21,6 +22,7 @@ export function createMemoryStore(newDeviceId: () => string): DeviceStore {
       const { deviceId, nextSequence } = identity;
       const saved = edits.map((edit, index) => ({
         ...edit,
+        parents: replaceRefusedParents(edit.parents, refused),
         opId: `${deviceId}:${nextSequence + index}`,
       }));
       // IndexedDB refuses to overwrite an edit, so this must too.
@@ -46,12 +48,17 @@ export function createMemoryStore(newDeviceId: () => string): DeviceStore {
     },
 
     async applyReply(reply) {
-      const plan = planReply(reply, identity.deviceId, (opId) => operations.get(opId));
+      const plan = planReply(reply, {
+        deviceId: identity.deviceId,
+        waiting: [...waiting].flatMap((opId) => operations.get(opId) ?? []),
+        find: (opId) => operations.get(opId),
+      });
       for (const { operation } of plan.refused) {
         operations.delete(operation.opId);
         waiting.delete(operation.opId);
       }
       refused.push(...plan.refused);
+      for (const operation of plan.corrected) operations.set(operation.opId, operation);
       for (const operation of plan.synced) {
         operations.set(operation.opId, operation);
         waiting.delete(operation.opId);

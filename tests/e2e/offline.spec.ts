@@ -68,7 +68,8 @@ test.describe('without the service worker', () => {
       await route.continue({ postData: JSON.stringify(request) });
     });
     await addInspection(page, 'Canal House');
-    await expect(page.getByText('Everything is synced')).toBeVisible();
+    await expect(page.getByText('1 answer not synced')).toBeVisible();
+    await expect(page.getByText('Everything is synced')).toHaveCount(0);
     await page.goto(page.url().replace(/\/records.*/, ''));
     await expect(page.getByRole('heading', { name: 'Inspections' })).toBeVisible();
     await expect(page.getByText('1 answer could not sync')).toBeVisible();
@@ -76,6 +77,32 @@ test.describe('without the service worker', () => {
     await expectAccessible(page);
     await page.getByRole('button', { name: 'Remove from this list' }).click();
     await expect(page.getByText('Site: Canal House')).toHaveCount(0);
+    await expect(page.getByText('Everything is synced')).toBeVisible();
+  });
+
+  test('a tab never says synced while another tab has unsent work', async ({ page, context }) => {
+    await createProject(page);
+    const second = await context.newPage();
+    await second.goto(page.url());
+    await expect(second.getByText('Everything is synced')).toBeVisible();
+
+    await context.route('**/sync', (route) => route.abort());
+    await addInspection(page, 'Harbour Mill');
+    await expect(second.getByText('1 answer on this device')).toBeVisible();
+    await expect(second.getByText('Everything is synced')).toHaveCount(0);
+  });
+
+  test('a date with a five-digit year is caught before saving', async ({ page }) => {
+    await createProject(page);
+    await page.getByRole('link', { name: 'Inspections' }).click();
+    await page.getByRole('link', { name: 'New', exact: true }).click();
+    await page.getByLabel('Site (needed)').fill('Harbour Mill');
+    await page.getByLabel('Inspected on').fill('20265-01-12');
+    await page.getByRole('button', { name: 'Save inspection' }).click();
+    await expect(page.getByText('Enter a real date with a four-digit year.')).toBeVisible();
+    await page.getByLabel('Inspected on').fill('2026-01-12');
+    await page.getByRole('button', { name: 'Save inspection' }).click();
+    await expect(page.getByText('12 Jan 2026')).toBeVisible();
   });
 
   test('an expired project keeps local work readable and downloadable', async ({ page }) => {
@@ -96,6 +123,29 @@ test.describe('without the service worker', () => {
     await page.getByRole('button', { name: 'Download a copy' }).click();
     expect((await download).suggestedFilename()).toBe('driftsync-copy.json');
   });
+});
+
+test('opening the project link again works without a signal', async ({ page }) => {
+  const links = await createProject(page);
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+  await page.reload();
+  await expect(page.getByText('Everything is synced')).toBeVisible();
+  await page.context().setOffline(true);
+  await addInspection(page, 'Harbour Mill');
+
+  await page.goto('about:blank');
+  await page.goto(links.headOffice);
+  await expect(page.getByRole('link', { name: /Harbour Mill/ })).toBeVisible();
+  expect(page.url()).not.toContain('#');
+});
+
+test('opening a different link to the same project changes the role', async ({ page, browser }) => {
+  const links = await createProject(page);
+  const visitor = await (await browser.newContext()).newPage();
+  await openLink(visitor, links.field, 'Ravi');
+  await expect(visitor.getByRole('link', { name: 'Form', exact: true })).toHaveCount(0);
+  await visitor.goto(links.headOffice);
+  await expect(visitor.getByRole('link', { name: 'Form', exact: true })).toBeVisible();
 });
 
 test('two tabs share one device without clashing', async ({ page, context }) => {

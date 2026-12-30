@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { Operation } from '../../src/core/operation';
 import { createProject, expectAccessible, expectNoSidewaysScroll, openLink } from './helpers';
 
 test('two offline edits to one answer become a conflict that head office settles', async ({
@@ -106,15 +107,53 @@ test('a decision does not replace an answer that arrived while it was being type
   await expect(office.getByRole('heading', { name: 'Nothing to review' })).toBeVisible();
 });
 
+test('an open form remembers only what the person had seen', async ({ page: office, browser }) => {
+  const links = await createProject(office);
+  const asha = await (await browser.newContext()).newPage();
+  await openLink(asha, links.field, 'Asha');
+  await asha.getByRole('link', { name: 'New', exact: true }).click();
+  await asha.getByLabel('Site (needed)').fill('Lakeview School');
+  await asha.getByLabel('Site contact').fill('M. Rao');
+  const [, seen] = await saveAndSend(asha, 'Save inspection');
+  await asha.getByRole('link', { name: 'Edit' }).click();
+
+  // While her form is open, the contact changes and the question gets a new name.
+  await office.getByRole('link', { name: 'Inspections' }).click();
+  await office.reload();
+  await office.getByRole('link', { name: /Lakeview School/ }).click();
+  await office.getByRole('link', { name: 'Edit' }).click();
+  await office.getByLabel('Site contact').fill('Mira Rao');
+  await saveAndSend(office, 'Save changes');
+  await office.getByRole('link', { name: 'Form', exact: true }).click();
+  await office.getByRole('button', { name: 'Rename Site contact' }).click();
+  await office.getByLabel('New name').fill('Who to call');
+  await office.getByRole('button', { name: 'Rename', exact: true }).click();
+  await office.getByRole('button', { name: 'Publish version 2' }).click();
+  await expect(office.getByText('Version 2 is published.')).toBeVisible();
+
+  const received = asha.waitForResponse(async (response) =>
+    response.url().endsWith('/sync') ? (await response.text()).includes('Who to call') : false,
+  );
+  await asha.evaluate(() => window.dispatchEvent(new Event('online')));
+  await received;
+
+  await asha.getByLabel('Site contact').fill('Meera Rao');
+  const [sent] = await saveAndSend(asha, 'Save changes');
+  expect(sent).toMatchObject({ value: 'Meera Rao', formVersion: 1, parents: [seen?.opId] });
+  await expect(asha.getByRole('article').getByText('Answers differ')).toBeVisible();
+});
+
 /** Waits for the server to accept the save itself, rather than for words on the screen. */
-async function saveAndSend(page: Page, button: string) {
+async function saveAndSend(page: Page, button: string): Promise<Operation[]> {
   const sent = page.waitForResponse(
     (response) =>
       response.url().endsWith('/sync') &&
       (response.request().postData() ?? '').includes('"savedAt"'),
   );
   await page.getByRole('button', { name: button }).click();
-  expect((await sent).status()).toBe(200);
+  const response = await sent;
+  expect(response.status()).toBe(200);
+  return response.request().postDataJSON().operations;
 }
 
 async function editContact(page: Page, contact: string) {

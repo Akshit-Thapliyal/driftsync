@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { Field } from '../../core/form';
-import { maxTextLength, type Answer } from '../../core/operation';
+import { answerFits, maxTextLength, type Answer } from '../../core/operation';
 
 type Props = {
   field: Field;
@@ -68,6 +68,7 @@ export function FieldInput({ field, text, problem, onChange }: Props) {
         <input
           {...shared}
           type={field.type === 'date' ? 'date' : 'text'}
+          max={field.type === 'date' ? '9999-12-31' : undefined}
           inputMode={field.type === 'number' ? 'decimal' : undefined}
           maxLength={maxTextLength}
           autoComplete="off"
@@ -91,8 +92,14 @@ export function answerToText(value: Answer): string {
 export function textToAnswer(text: string, field: Field): { value: Answer } | { problem: string } {
   const trimmed = text.trim();
   if (trimmed === '') return { value: null };
-  if (field.type !== 'number') return { value: trimmed };
 
-  const value = Number(trimmed);
-  return Number.isFinite(value) ? { value } : { problem: 'Enter a number, such as 4 or 2.5.' };
+  const value = field.type === 'number' ? Number(trimmed) : trimmed;
+  // The server uses the same rule, so an answer accepted here is not refused later.
+  if (answerFits(value, field)) return { value };
+  return {
+    problem:
+      field.type === 'number'
+        ? 'Enter a number, such as 4 or 2.5.'
+        : 'Enter a real date with a four-digit year.',
+  };
 }

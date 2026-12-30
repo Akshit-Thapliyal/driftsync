@@ -35,6 +35,8 @@ export type RejectionReason =
   | 'unknown_field'
   | 'wrong_answer_type'
   | 'id_already_used'
+  /** Built on an edit refused in the same request. The device corrects it and sends it again. */
+  | 'parent_refused'
   | 'project_full';
 
 /** Returns why an operation cannot be accepted, or null when it is fine. */
@@ -59,7 +61,7 @@ export function answerFits(value: Answer, field: Field): boolean {
     case 'text':
       return typeof value === 'string' && value.trim() !== '';
     case 'number':
-      return typeof value === 'number';
+      return typeof value === 'number' && Number.isFinite(value);
     case 'date':
       return typeof value === 'string' && z.iso.date().safeParse(value).success;
     case 'choice':

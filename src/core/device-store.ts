@@ -37,44 +37,82 @@ export type DeviceStore = {
 /** What a store must change when a reply arrives. Shared, so every store behaves the same. */
 export type ReplyPlan = {
   synced: Operation[];
+  /** Waiting edits that were built on a refused one and now point at what it replaced. */
+  corrected: Operation[];
   refused: RefusedOperation[];
   /** Another copy of this device used the same IDs, for example a cloned browser profile. */
   needsNewDeviceId: boolean;
 };
 
-/** `findLocal` returns what this device already holds under an operation ID. */
 export function planReply(
   reply: SyncResponse,
-  deviceId: string | undefined,
-  findLocal: (opId: string) => Operation | undefined,
+  local: {
+    deviceId: string | undefined;
+    waiting: Operation[];
+    /** Returns what this device already holds under an operation ID. */
+    find: (opId: string) => Operation | undefined;
+  },
 ): ReplyPlan {
   const synced = new Map<string, Operation>();
   const refused = new Map<string, RefusedOperation>();
   let copyFound = false;
 
   for (const { opId, outcome, reason = 'unknown' } of reply.results) {
-    const operation = findLocal(opId);
-    if (!operation) continue;
+    const operation = local.find(opId);
+    // An edit built on a refused one keeps waiting. It is corrected below.
+    if (!operation || reason === 'parent_refused') continue;
     if (outcome === 'rejected') refused.set(opId, { operation, reason });
     else synced.set(opId, operation);
   }
 
   for (const operation of reply.operations) {
-    const local = findLocal(operation.opId);
-    if (local && !refused.has(operation.opId) && !sameEdit(local, operation)) {
-      refused.set(operation.opId, { operation: local, reason: 'id_already_used' });
+    const mine = local.find(operation.opId);
+    if (mine && !refused.has(operation.opId) && !sameEdit(mine, operation)) {
+      refused.set(operation.opId, { operation: mine, reason: 'id_already_used' });
     }
     // An edit with our ID that we never made. Our next edits would reuse its numbers.
-    if (!local && deviceIdOf(operation) === deviceId) copyFound = true;
+    if (!mine && deviceIdOf(operation) === local.deviceId) copyFound = true;
     synced.set(operation.opId, operation);
   }
 
+  const refusals = [...refused.values()];
+  const corrected = local.waiting
+    .filter(({ opId, parents }) => {
+      const stillWaiting = !refused.has(opId) && !synced.has(opId);
+      return stillWaiting && parents.some((parent) => refused.has(parent));
+    })
+    .map((operation) => ({
+      ...operation,
+      parents: replaceRefusedParents(operation.parents, refusals),
+    }));
+
   return {
     synced: [...synced.values()],
-    refused: [...refused.values()],
-    needsNewDeviceId:
-      copyFound || [...refused.values()].some(({ reason }) => reason === 'id_already_used'),
+    corrected,
+    refused: refusals,
+    needsNewDeviceId: copyFound || refusals.some(({ reason }) => reason === 'id_already_used'),
   };
+}
+
+/**
+ * A refused edit never reached anyone else. So an edit made on top of it really replaces
+ * whatever the refused edit had replaced.
+ */
+export function replaceRefusedParents(parents: string[], refused: RefusedOperation[]): string[] {
+  const parentsOf = new Map(refused.map(({ operation }) => [operation.opId, operation.parents]));
+  const result = new Set<string>();
+  const checked = new Set<string>();
+  const toCheck = [...parents];
+
+  for (const opId of toCheck) {
+    if (checked.has(opId)) continue;
+    checked.add(opId);
+    const older = parentsOf.get(opId);
+    // The loop also visits what is added here, because the older edit may be refused as well.
+    if (older) toCheck.push(...older);
+    else result.add(opId);
+  }
+  return [...result];
 }
 
 function sameEdit(first: Operation, second: Operation): boolean {

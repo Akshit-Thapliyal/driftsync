@@ -109,6 +109,27 @@ describe.each<[string, () => Promise<DeviceStore>]>([
     expect(operations).toContainEqual(mine);
   });
 
+  it('corrects waiting and later edits that were built on a refused one', async () => {
+    const store = await open();
+    await store.saveEdits([newEdit({ value: 'Bad', parents: ['other-aaaa:1'] })]);
+    await store.saveEdits([newEdit({ value: 'Next', parents: ['device-1aaa:1'] })]);
+    await store.applyReply({
+      ...emptyReply,
+      results: [
+        { opId: 'device-1aaa:1', outcome: 'rejected', reason: 'wrong_answer_type' },
+        { opId: 'device-1aaa:2', outcome: 'rejected', reason: 'parent_refused' },
+      ],
+    });
+    await store.saveEdits([newEdit({ value: 'Later', parents: ['device-1aaa:1'] })]);
+
+    const waiting = await store.readWaiting(10);
+    expect(waiting.map(({ value, parents }) => [value, parents])).toEqual([
+      ['Next', ['other-aaaa:1']],
+      ['Later', ['other-aaaa:1']],
+    ]);
+    expect((await store.readAll()).refused).toHaveLength(1);
+  });
+
   it('keeps its device ID when its own edits come back', async () => {
     const store = await open();
     const saved = await store.saveEdits([newEdit()]);

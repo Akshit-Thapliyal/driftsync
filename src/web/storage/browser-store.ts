@@ -1,6 +1,7 @@
 import { openDB, type DBSchema } from 'idb';
 import {
   planReply,
+  replaceRefusedParents,
   sequenceOf,
   type DeviceStore,
   type RefusedOperation,
@@ -48,8 +49,11 @@ export async function openBrowserStore(
     close: () => db.close(),
 
     async saveEdits(edits) {
-      const tx = db.transaction(['operations', 'meta'], 'readwrite', { durability: 'strict' });
+      const tx = db.transaction(['operations', 'refused', 'meta'], 'readwrite', {
+        durability: 'strict',
+      });
       const saved = await tx.objectStore('meta').get('identity');
+      const refused = await tx.objectStore('refused').getAll();
       // Read and advanced inside the transaction, so two tabs can never use the same number.
       const identity =
         saved?.key === 'identity'
@@ -58,6 +62,7 @@ export async function openBrowserStore(
 
       const operations = edits.map((edit, index) => ({
         ...edit,
+        parents: replaceRefusedParents(edit.parents, refused),
         opId: `${identity.deviceId}:${identity.nextSequence + index}`,
       }));
       const nextSequence = identity.nextSequence + edits.length;
@@ -102,7 +107,12 @@ export async function openBrowserStore(
       );
       const identity = await meta.get('identity');
       const deviceId = identity?.key === 'identity' ? identity.deviceId : undefined;
-      const plan = planReply(reply, deviceId, (opId) => local.get(opId));
+      const waiting = await operations.index('state').getAll('waiting');
+      const plan = planReply(reply, {
+        deviceId,
+        waiting: waiting.map((row) => row.operation),
+        find: (opId) => local.get(opId),
+      });
       const place = await meta.get('place');
       const position = place?.key === 'place' ? place.position : 0;
 
@@ -111,6 +121,9 @@ export async function openBrowserStore(
           operations.delete(refusal.operation.opId),
           tx.objectStore('refused').add(refusal),
         ]),
+        ...plan.corrected.map((operation) =>
+          operations.put({ opId: operation.opId, state: 'waiting', operation }),
+        ),
         ...plan.synced.map((operation) =>
           operations.put({ opId: operation.opId, state: 'synced', operation }),
         ),

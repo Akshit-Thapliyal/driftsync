@@ -21,14 +21,19 @@ export function ProjectLayout() {
   const { hash, pathname } = useLocation();
   const navigate = useNavigate();
   const token = hash.slice(1);
-  const [membership, setMembership] = useState(() =>
-    token ? undefined : findMembership(projectId),
-  );
+  const [membership, setMembership] = useState(() => {
+    const known = findMembership(projectId);
+    // A link used before opens straight away, because there may be no signal to check it again.
+    return !token || known?.token === token ? known : undefined;
+  });
+  const alreadyKnown = membership?.token === token;
   const [person, setPerson] = useState(readPerson);
   const [problem, setProblem] = useState('');
 
   useEffect(() => {
     if (!token) return;
+    // Take the token out of the address bar so it is not shared by accident.
+    if (alreadyKnown) return void navigate(pathname, { replace: true });
     let cancelled = false;
     readProject(projectId, token)
       .then((summary) => {
@@ -43,14 +48,12 @@ export function ProjectLayout() {
         };
         saveMembership(joined);
         setMembership(joined);
-        // Take the token out of the address bar so it is not shared by accident.
-        void navigate(pathname, { replace: true });
       })
       .catch((error: unknown) => !cancelled && setProblem(explain(error)));
     return () => {
       cancelled = true;
     };
-  }, [projectId, token, pathname, navigate]);
+  }, [projectId, token, alreadyKnown, pathname, navigate]);
 
   if (problem) {
     return (
@@ -130,7 +133,13 @@ function OpenProject({ membership }: { membership: Membership }) {
           DriftSync
         </Link>
         <p className="bar-project">{membership.name}</p>
-        {data && <ConnectionNote connection={connection} waiting={data.contents.waiting.size} />}
+        {data && (
+          <ConnectionNote
+            connection={connection}
+            waiting={data.contents.waiting.size}
+            refused={data.contents.refused.length}
+          />
+        )}
         <nav aria-label="Project">
           <NavLink to={base} end>
             Inspections

@@ -24,7 +24,12 @@ export function receiveSync(
   maxOperations: number,
 ): SyncResponse {
   const forms = new Map(storage.formsAfter(0).map((form) => [form.version, form]));
-  const results = request.operations.map((sent) => saveOne(sent));
+  const refusedHere = new Set<string>();
+  const results = request.operations.map((sent) => {
+    const result = saveOne(sent);
+    if (result.outcome === 'rejected') refusedHere.add(result.opId);
+    return result;
+  });
 
   const waiting = storage.operationsAfter(request.afterPosition, operationsPerReply + 1);
   const page = waiting.slice(0, operationsPerReply);
@@ -50,6 +55,10 @@ export function receiveSync(
         : { opId, outcome: 'rejected', reason: 'id_already_used' };
     }
 
+    // Its parent's ID may belong to someone else's edit here, which this person never saw.
+    if (operation.parents.some((parent) => refusedHere.has(parent))) {
+      return { opId, outcome: 'rejected', reason: 'parent_refused' };
+    }
     const problem = checkAgainstForm(operation, forms.get(operation.formVersion));
     if (problem) return { opId, outcome: 'rejected', reason: problem };
     if (storage.lastPosition() >= maxOperations) {

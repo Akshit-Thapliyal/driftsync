@@ -18,23 +18,36 @@ export function SaveStatus({
 export function ConnectionNote({
   connection,
   waiting,
+  refused,
 }: {
   connection: Connection;
   waiting: number;
+  refused: number;
 }) {
-  const answers = `${waiting} ${waiting === 1 ? 'answer' : 'answers'}`;
+  const answers = countAnswers(waiting);
   const held = waiting > 0 ? `${answers} on this device` : 'nothing waiting';
   const text = {
     checking: waiting > 0 ? `Syncing ${answers}` : 'Checking for changes',
-    'up-to-date': 'Everything is synced',
+    'up-to-date': describeRest(waiting, refused),
     offline: `Offline, ${held}`,
     trouble: `The server has a problem, ${held}`,
     'no-access': 'No access',
   }[connection];
 
   return (
-    <p className={waiting > 0 ? 'connection waiting' : 'connection'} role="status">
+    <p className={waiting + refused > 0 ? 'connection waiting' : 'connection'} role="status">
       {text}
     </p>
   );
+}
+
+/** The last sync worked, but another tab may have saved since, or the server refused something. */
+function describeRest(waiting: number, refused: number): string {
+  if (waiting > 0) return `${countAnswers(waiting)} on this device`;
+  if (refused > 0) return `${countAnswers(refused)} not synced`;
+  return 'Everything is synced';
+}
+
+function countAnswers(count: number): string {
+  return `${count} ${count === 1 ? 'answer' : 'answers'}`;
 }
