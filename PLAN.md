@@ -62,7 +62,7 @@ Added at the end of each stage: changes from the plan, unfinished items and know
 
 **Stage 7**
 - The owner approved starting it while Stage 6 still waited for someone to try the demo.
-- All 14 review findings are fixed, every target is met (`docs/measurements.md`), and `npm audit` finds nothing.
+- All 14 review findings are fixed, every target was met at the time (`docs/measurements.md` has the latest results), and `npm audit` finds nothing.
 - `package.json` has an `overrides` entry for `glob`. It can go once `workbox-build` itself uses a patched version.
 - Open: feedback from five people, and then fixing the main problems they find.
 
