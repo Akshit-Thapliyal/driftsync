@@ -30,7 +30,7 @@ DriftSync keeps both answers and asks head office to choose. It carries old answ
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Browser
     UI[React screens] --> Core[Sync core]
     Core --> DB[(IndexedDB)]
