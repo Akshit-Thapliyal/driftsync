@@ -16,7 +16,7 @@ This file replaces the original `plan-offline-sync.md`. Each stage may start in 
 | Checkpoint review of sync and security | Done | 30 Dec 2026 | See `docs/review.md` |
 | 6. The showpiece | In progress: needs one person to try it | | |
 | 7. Polish and proof | In progress: needs feedback from five people | | |
-| Final review and release | In progress: findings fixed, release still to do | | |
+| Final review and release | In progress: written, waits for feedback from Stages 6 and 7 | | |
 
 Statuses: Not started, In progress, Blocked, Done.
 
@@ -69,6 +69,7 @@ Added at the end of each stage: changes from the plan, unfinished items and know
 **Final review**
 - The owner approved the recommended fixes. All are done except two, which stay as known limits: 15 (every sync reads all form versions) and 19 (a link holder can use up limits). The README, 21, comes with the release.
 - The simulator now plays people with two tabs, and people who remove a refused answer while a form is open. This changed what every seed does, so old seed numbers such as 5280 no longer replay the old day.
+- Interview notes, video script and resume lines are in `private/`, which git ignores. They exist only on the owner's computer.
 - No lock between tabs was needed. The data itself is now enough to tell a late reply from a new one.
 
 ## Definition of done
@@ -261,11 +262,11 @@ A separate reviewer agent checks only the sync core, translation, simulator, API
 
 **Part 2: Fix and release, after approval**
 
-- [ ] Fix the approved findings. Each bug gets a failing test first. Record rejected findings with the reason.
-- [ ] Rerun the full tests, the 100,000 schedules and the measurements, since fixes can change results.
+- [x] Fix the approved findings. Each bug gets a failing test first. Record rejected findings with the reason.
+- [x] Rerun the full tests, the 100,000 schedules and the measurements, since fixes can change results.
 - [ ] Confirm CI, production deployment, health check and logs all work. These exist from Stage 1.
-- [ ] Write the README: problem, live link, screenshots, architecture diagram, setup steps, measured results, trade-offs and known limitations.
-- [ ] Prepare interview notes, a 90-second video script and resume lines with measured numbers.
+- [x] Write the README: problem, live link, screenshots, architecture diagram, setup steps, measured results, trade-offs and known limitations.
+- [x] Prepare interview notes, a 90-second video script and resume lines with measured numbers.
 
 **Done when:** no critical or high finding is open, the setup steps work from a fresh clone, the live link works in a private window, and every README number can be reproduced.
 

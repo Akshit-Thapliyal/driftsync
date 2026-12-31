@@ -9,3 +9,6 @@ test-results/
 playwright-report/
 coverage/
 *.log
+
+# Interview preparation, kept on this computer only
+private/

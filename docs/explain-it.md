@@ -31,11 +31,7 @@ Building safety is the example. The same problem exists wherever people fill in 
 3. **Translate when reading.** Old answers are stored exactly as written, and carried to the newest form only when shown.
 4. **Try to break it.** A simulator plays out thousands of bad days, with lost messages, crashes and wrong clocks, and checks that nothing was lost or changed.
 
-## Say it in an interview (about 40 seconds)
-
-> "I built an offline-first inspection app. The hard part isn't saving offline, it's what happens when people reconnect: two of them may have answered the same question, or the form itself may have changed while someone was away. Most apps let the latest write win, which silently loses data. Mine records what each person had seen, so it can tell a real update from a conflict, and it translates old answers to the new form. To check it, I built a simulator that replays thousands of days of crashes and lost messages. It found a bug that happened once in ten thousand runs, which no other test had caught."
-
-## Likely follow-up questions
+## Good questions to ask
 
 - Why not just use the time of each answer?
 - What happens if the server saves an answer but the reply is lost?
