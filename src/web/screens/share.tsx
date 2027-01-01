@@ -1,5 +1,5 @@
 import { usePageTitle } from '../page-title';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { unusedDays } from '../../core/expiry';
 import { Message } from '../components/message';
 import { projectLink } from '../memberships';
@@ -41,14 +41,17 @@ export function ShareScreen() {
 }
 
 function LinkCard({ title, hint, link }: { title: string; hint: string; link: string }) {
-  const [message, setMessage] = useState('');
+  const [result, setResult] = useState<'copied' | 'refused'>();
+  const input = useRef<HTMLInputElement>(null);
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
-      setMessage('Copied');
+      setResult('copied');
     } catch {
-      setMessage('Select the link and copy it yourself');
+      // Some browsers refuse the line above but still allow the older copy command.
+      input.current?.select();
+      setResult(document.execCommand('copy') ? 'copied' : 'refused');
     }
   }
 
@@ -58,6 +61,7 @@ function LinkCard({ title, hint, link }: { title: string; hint: string; link: st
       <p className="soft">{hint}</p>
       <div className="link-row">
         <input
+          ref={input}
           className="input mono"
           readOnly
           value={link}
@@ -68,7 +72,15 @@ function LinkCard({ title, hint, link }: { title: string; hint: string; link: st
           Copy link
         </button>
       </div>
-      <p role="status">{message}</p>
+      <div role="status">
+        {result === 'copied' && <p>Copied</p>}
+        {result === 'refused' && (
+          <p className="problem">
+            <strong>Not copied. Your browser blocked it.</strong> The link is selected, so press
+            Ctrl+C (⌘C on a Mac).
+          </p>
+        )}
+      </div>
     </section>
   );
 }

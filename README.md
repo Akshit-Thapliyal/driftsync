@@ -53,7 +53,7 @@ The server and the simulator run the same files as the app, in [`src/core`](src/
 | What | Result |
 |---|---|
 | Simulated days checked against seven rules | 100,000 passed, 0 failed |
-| Automated tests | 162 unit and server tests, 92 browser tests |
+| Automated tests | 162 unit and server tests, 102 browser tests |
 | Recalculating 10,000 edits | About 80 ms on a fast laptop |
 | Sending 1,000 waiting edits to the live site | 4 to 6 s in four of six runs, 11 to 12 s in the other two |
 | First page in Lighthouse | Performance 96 to 100, accessibility 100 |

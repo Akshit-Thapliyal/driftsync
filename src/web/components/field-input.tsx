@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type MouseEvent } from 'react';
 import type { Field } from '../../core/form';
 import { answerFits, maxTextLength, type Answer } from '../../core/operation';
 
@@ -72,6 +72,7 @@ export function FieldInput({ field, text, problem, onChange }: Props) {
           inputMode={field.type === 'number' ? 'decimal' : undefined}
           maxLength={maxTextLength}
           autoComplete="off"
+          onClick={field.type === 'date' ? openCalendar : undefined}
           onChange={(event) => onChange(event.target.value)}
         />
       )}
@@ -82,6 +83,15 @@ export function FieldInput({ field, text, problem, onChange }: Props) {
       )}
     </div>
   );
+}
+
+/** Browsers open the calendar only from its small icon. This opens it from the whole box. */
+function openCalendar(event: MouseEvent<HTMLInputElement>) {
+  try {
+    event.currentTarget.showPicker();
+  } catch {
+    // Older browsers cannot do this. The icon and typing still work.
+  }
 }
 
 export function answerToText(value: Answer): string {
